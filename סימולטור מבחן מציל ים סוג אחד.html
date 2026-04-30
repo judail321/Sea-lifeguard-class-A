@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סימולטור מבחן מציל ים סוג 1</title>
+    <!-- Chapter data will be loaded dynamically -->
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --secondary-color: #e9ecef;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #ddd;
+            --hover-bg: #dbe0e5;
+            --explanation-bg: #eafaf1;
+            --nav-item-bg: #e9ecef;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --card-bg: #1e1e1e;
+            --secondary-color: #2c2c2c;
+            --border-color: #444;
+            --hover-bg: #3d3d3d;
+            --explanation-bg: #1a2e23;
+            --nav-item-bg: #2c2c2c;
+            --primary-color: #4dabff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .question-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            background-color: var(--secondary-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            color: var(--text-color);
+        }
+
+        .option-label:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .option-input {
+            margin-left: 15px;
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        /* סגנון לבחירה */
+        .option-input:checked+.option-text {
+            font-weight: bold;
+        }
+
+        .option-item input[type="radio"]:checked+.option-text {
+            color: var(--primary-color);
+        }
+
+        .btn-submit {
+            display: block;
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 30px;
+            font-weight: bold;
+        }
+
+        .btn-submit:hover {
+            background-color: #004494;
+        }
+
+        /* מסך תוצאות */
+        #results-screen {
+            display: none;
+        }
+
+        .score-display {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .score-pass {
+            color: var(--success-color);
+        }
+
+        .score-fail {
+            color: var(--danger-color);
+        }
+
+        .error-card {
+            border-right: 5px solid var(--danger-color);
+        }
+
+        .success-card {
+            border-right: 5px solid var(--success-color);
+        }
+
+        .wrong-answer-text {
+            color: var(--danger-color);
+            text-decoration: line-through;
+            margin-bottom: 5px;
+        }
+
+        .correct-answer-text {
+            color: var(--success-color);
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .explanation-box {
+            background-color: var(--explanation-bg);
+            border-right: 4px solid var(--success-color);
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            color: var(--text-color);
+        }
+
+        .explanation-title {
+            font-weight: bold;
+            color: var(--success-color);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .perfect-score-msg {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--success-color);
+            padding: 40px;
+        }
+
+        /* ניווט שאלות */
+        .question-card {
+            display: none;
+            min-height: fit-content;
+                /* Adjust for header if needed, but closer to 100vh */
+                padding-bottom: 20px;
+        }
+
+        .question-card.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* FeedBack Styles */
+        .option-label.correct {
+            background-color: rgba(40, 167, 69, 0.2) !important;
+            border-color: var(--success-color) !important;
+        }
+
+        .option-label.wrong {
+            background-color: rgba(220, 53, 69, 0.2) !important;
+            border-color: var(--danger-color) !important;
+        }
+
+        .explanation-box {
+            display: none;
+            /* Hidden by default in the card */
+            margin-top: 15px;
+        }
+
+        .explanation-visible .explanation-box {
+            display: block;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            align-items: center;
+        }
+
+        .count-success {
+            color: var(--success-color);
+        }
+
+        .count-error {
+            color: var(--danger-color);
+        }
+
+        .progress-text {
+            color: var(--primary-color);
+        }
+
+        /* סרגל ניווט צדדי */
+        .exam-container {
+            display: flex;
+            flex-direction: column;
+            /* Vertical layout for everyone */
+            gap: 20px;
+            align-items: center;
+            /* Center content across the full width */
+        }
+
+        .sidebar {
+            width: 100%;
+            /* Full width when positioned below */
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            order: 2;
+            /* Navigation after questions */
+        }
+
+        .sidebar-title {
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-align: center;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            /* Fits within the 800px container with 44px buttons */
+            gap: 6px;
+        }
+
+        .nav-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            /* Slightly larger text */
+            background: var(--card-bg);
+            color: var(--text-color);
+            transition: all 0.2s;
+            min-width: 44px;
+            /* Standard iPhone touch target size */
+            min-height: 44px;
+        }
+
+        .nav-item:hover {
+            background: var(--hover-bg);
+            border-color: var(--primary-color);
+        }
+
+        .nav-item.active {
+            border: 2px solid var(--primary-color);
+            background: var(--secondary-color);
+            color: var(--primary-color);
+            font-weight: bold;
+            transform: scale(1.05);
+        }
+
+        .nav-item.answered {
+            background: var(--secondary-color) !important;
+        }
+
+        .nav-item.correct {
+            background-color: var(--success-color) !important;
+            color: white !important;
+            border-color: var(--success-color) !important;
+        }
+
+        .nav-item.error {
+            background-color: var(--danger-color) !important;
+            color: white !important;
+            border-color: var(--danger-color) !important;
+        }
+
+        .exam-main {
+            width: 100%;
+            order: 1;
+            /* Questions first at the top */
+        }
+
+        @media (max-width: 768px) {
+            .nav-grid {
+                grid-template-columns: repeat(7, 1fr);
+                /* 7 columns fit perfectly on iPhone without overflow */
+            }
+
+            .container {
+                padding: 0 10px;
+                /* Less padding on small screens */
+            }
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .btn-nav {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-nav:hover {
+            background-color: var(--hover-bg);
+            transform: translateY(-2px);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .question-counter {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+
+        #submit-container {
+            margin-top: 30px;
+            display: block;
+            width: 100%;
+            order: 3;
+            /* Submit button last */
+        }
+
+        /* מסך פתיחה */
+        #start-screen {
+            display: block;
+        }
+
+        .chapter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn-chapter {
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-chapter:hover {
+            background-color: var(--primary-color);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .chapter-header {
+            grid-column: 1 / -1;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 30px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--primary-color);
+            text-align: center;
+        }
+
+        #exam-screen {
+            display: block;
+        }
+
+        /* בלוק הגדרות */
+        .settings-container {
+            margin-top: 50px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            order: 10;
+        }
+
+        .settings-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--secondary-color);
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .setting-item:hover {
+            background: var(--hover-bg);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        /* הסתרת ניווט */
+        .sidebar.nav-hidden {
+            display: none;
+        }
+
+        .exam-container.nav-hidden {
+            display: block;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 15px-35px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            transform: scale(0.8);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .modal-body {
+            font-size: 1.1rem;
+            color: var(--text-color);
+            margin-bottom: 25px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .btn-modal {
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            border: none;
+            font-size: 1rem;
+            transition: all 0.2s;
+            min-width: 120px;
+        }
+
+        .btn-modal-cancel {
+            background: var(--secondary-color);
+            color: var(--text-color);
+        }
+
+        .btn-modal-confirm {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-modal:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+
+<body>
+
+
+
+    <div class="container">
+
+        <div id="exam-screen">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px;">
+                <div id="exam-title-display"
+                    style="font-weight: bold; color: var(--primary-color); flex-grow: 1; text-align: center;"></div>
+                <div id="question-counter" class="question-counter" style="white-space: nowrap;"></div>
+            </div>
+
+            <div class="exam-container">
+                <div class="sidebar">
+                    <div class="sidebar-title">ניווט שאלות</div>
+                    <div id="sidebar-nav" class="nav-grid"></div>
+                </div>
+
+                <div class="exam-main">
+                    <form id="quiz-form">
+                        <div id="questions-container"></div>
+
+                        <div class="nav-container">
+                            <button type="button" id="prev-btn" class="btn-nav" onclick="prevQuestion()">הקודם</button>
+                            <div class="status-bar">
+                                <span class="count-success">V: <span id="correct-count-live">0</span></span>
+                                <span class="count-error">X: <span id="error-count-live">0</span></span>
+                                <span class="progress-text"><span id="progress-percent-live">0</span>%</span>
+                            </div>
+                            <button type="button" id="next-btn" class="btn-nav" onclick="nextQuestion()">הבא</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="submit-container" style="display: none; margin-top: 30px; width: 100%;">
+                    <button type="button" class="btn-submit" onclick="submitExam()">הגש מבחן וקבל ציון</button>
+                </div>
+
+                <div class="settings-container">
+                    <div class="settings-title">⚙️ הגדרות תצוגה</div>
+                    <div class="settings-grid">
+                        <label class="setting-item">
+                            <span>מצב לילה</span>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode()">
+                                <span class="slider"></span>
+                            </div>
+                        </label>
+                        <label class="setting-item">
+                            <span>ניווט שאלות</span>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="nav-toggle" onchange="toggleNav()">
+                                <span class="slider"></span>
+                            </div>
+                        </label>
+                        <label class="setting-item">
+                            <span>סדר שאלות אקראי</span>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="random-toggle" onchange="toggleRandom()">
+                                <span class="slider"></span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="results-screen">
+            <div class="card">
+                <div id="score-text" class="score-display"></div>
+                <p style="text-align: center; font-size: 1.1rem;" id="score-subtext"></p>
+                <button class="btn-submit" style="margin-top: 10px; background-color: #6c757d;"
+                    onclick="clearProgress()">התחל מבחן מחדש (נקה התקדמות)</button>
+            </div>
+
+            <div id="errors-container">
+            </div>
+        </div>
+
+        <!-- Custom Confirmation Modal -->
+        <div id="confirm-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-title">האם אתה בטוח?</div>
+                <div class="modal-body">האם סיימת את כל השאלות וברצונך להגיש את המבחן לקבלת ציון סופי?</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal btn-modal-cancel" onclick="closeModal()">חזור למבחן</button>
+                    <button type="button" class="btn-modal btn-modal-confirm" onclick="confirmSubmit()">כן, הגש מבחן</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // נתוני השאלות - מבחן 001-150
+        const questionsData = [
+            {
+                "id": 1,
+                "question": "על פי ההיררכיה של מדרג החקיקה (חוק הסדרת מקומות רחצה 1964), למי מוקנית הסמכות העליונה והבלעדית להכריז על חוף מסוים כמקום רחצה מוכרז או לאסור בו רחצה?",
+                "options": [
+                    "לראש הרשות המקומית בלבד, מתוקף חוק עזר עירוני.",
+                    "לשר הפנים.",
+                    "למפקח הרחצה הארצי הממונה על ידי שר הכלכלה.",
+                    "למפקד מחוז משטרת ישראל שבתחומו נמצא החוף."
+                ],
+                "correctIndex": 1,
+                "explanation": "חוק הסדרת מקומות רחצה, תשכ\"ד-1964 מעניק במפורש לשר הפנים את הסמכות העליונה (חקיקה ראשית וצווי הכרזה) להכריז על חופים מוכרזים או אסורים לרחצה."
+            },
+            {
+                "id": 2,
+                "question": "כיצד מוגדרת דוקטרינת 'חריגה מסמכות' (Ultra Vires) בהקשר של ניסוח חוקי עזר עירוניים לניהול חופי רחצה?",
+                "options": [
+                    "הרשות המקומית אינה יכולה לחוקק חוק עזר המוסיף איסורים הסותרים את החקיקה הראשית או את חקיקת המשנה. אם תעשה זאת, החוק ייפסל בביקורת שיפוטית.",
+                    "מציל בים רשאי לחרוג מסמכותו רק אם יש סכנת זיהום ים.",
+                    "רשות מקומית זכאית להתעלם מפקודות שר הפנים במידה ויש גירעון תקציבי.",
+                    "חוק עזר עירוני עומד מעל החקיקה הראשית בחוק הישראלי."
+                ],
+                "correctIndex": 0,
+                "explanation": "על פי דיני הרשויות המקומיות, חוק עזר עירוני הינו סוג של חקיקת משנה מקומית, וככזה, אסור לו לעמוד בסתירה או להוסיף סנקציות מעבר למה שהגדיר המחוקק הראשי (הכנסת או השר)."
+            },
+            {
+                "id": 3,
+                "question": "אילו בעלי תפקידים מוגדרים מפורשות באופן סטטוטורי תחת 'צו הסדרת מקומות רחצה (סדרים ואיסורים), 2016'?",
+                "options": [
+                    "מנהל תיירות, זכיין כיסאות, קצין משטרה ימית ושופט עירוני.",
+                    "מציל בלבד, אין הגדרה לבעלי תפקידים אחרים בצו.",
+                    "מנהל חופים, מציל (על דרגותיו השונות), פקח, ומגיש עזרה ראשונה.",
+                    "שומר חוף, חובש כונן מד\"א, ומנקה החופים."
+                ],
+                "correctIndex": 2,
+                "explanation": "בסעיף 1 (הגדרות) וכן בפרקים א' וב' לצו 2016 מוגדרים תפקידיהם, סמכויותיהם ומינויים של: מנהל החופים, המציל, הפקח, ומגיש העזרה הראשונה."
+            },
+            {
+                "id": 4,
+                "question": "על פי סעיף 9(א) לצו 2016, מהו התקן המינימלי הנדרש של מצילים בכל תחנת הצלה בים התיכון ובים סוף במהלך שעות הרחצה?",
+                "options": [
+                    "שני מצילים, שאחד מהם לפחות בדרגת מציל משנה.",
+                    "שלושה מצילים לפחות, כאשר אחד מהם לפחות בדרגת מציל אחראי ואחד לא יפחת ממציל משנה.",
+                    "ארבעה מצילים בדרגת עוזר.",
+                    "מציל אחד בדרגת אחראי ומתנדב משמר אזרחי אחד."
+                ],
+                "correctIndex": 1,
+                "explanation": "סעיף 9(א) קובע בבירור כי בים תיכון וים סוף יש חובה סטטוטורית להימצאות שלושה מצילים לפחות. מתוכם חובה שלפחות אחד יהיה 'מציל אחראי' ונוסף בדרגת 'מציל משנה'."
+            },
+            {
+                "id": 5,
+                "question": "על פי סעיף 9(ג) לצו מ-2016, מהו תקן המצילים הנדרש בתחנת הצלה בים המלח?",
+                "options": [
+                    "לפחות מציל אחד בדרגה שלא תפחת ממציל עוזר.",
+                    "שלושה מצילים בדרגת מציל אחראי.",
+                    "בים המלח אין חובה חוקית להפעיל שירותי הצלה.",
+                    "שני מצילים, בדומה לים הכנרת."
+                ],
+                "correctIndex": 0,
+                "explanation": "בשל תנאי הים הייחודיים (היעדר גלים ושקיעה), סעיף 9(ג) מתיר תקן מופחת לים המלח – לפחות מציל אחד בדרגת מציל עוזר."
+            },
+            {
+                "id": 6,
+                "question": "סעיף 9(ד) לצו 2016 מתיר חריגה מיוחדת לתקן המצילים בתחנה הקשורה לבריאות המציל. מהי חריגה זו?",
+                "options": [
+                    "מותר לאחד המצילים לישון שעתיים במהלך משמרת כפולה.",
+                    "מציל רשאי לעסוק באימון גופני למשך שעה ביום, בתנאי שלא יתרחק יותר מ-20 מטר מהסוכה ויחזור מיידית באירוע חירום.",
+                    "מותר למצילים לעסוק באימון כדור עף על חוף הים עם מתרחצים ללא הגבלת זמן.",
+                    "המחוקק לא מתיר שום חריגה מהתקן במהלך שעות הרחצה המוכרזות."
+                ],
+                "correctIndex": 1,
+                "explanation": "סעיף 9(ד) יוצר הסדר מיוחד המתיר לאחד המצילים (אף מעבר למספר הנדרש בתקן) לבצע אימון גופני יומי בקרבת הסוכה (20 מטרים) תוך שמירה על כוננות."
+            },
+            {
+                "id": 7,
+                "question": "על פי סעיף 14(ד) לצו מ-2016, מהי החובה המוטלת על הורה או מבוגר הנמצא עם קטין במקום רחצה מוכרז?",
+                "options": [
+                    "להרכיב עליו מצופי ידיים כתומים בלבד.",
+                    "החובה חלה על מבוגר שבהשגחתו קטין שטרם מלאו לו 13 שנה, ועליו לשמור על קשר עין או קרבה פיזית רציפים המאפשרים הושטת עזרה מיידית.",
+                    "לרשום את פרטי הילד אצל המציל טרם כניסתו למים.",
+                    "החובה מוטלת עד גיל 8 בלבד."
+                ],
+                "correctIndex": 1,
+                "explanation": "סעיף 14(ד) מתייחס ישירות לחובת השגחה: על מבוגר האחראי לקטין מתחת לגיל 13 לשמור קשר עין או קרבה פיזית רציפים המאפשרים מתן עזרה, במיוחד נוכח סכנת הטביעה ה'דוממת'."
+            },
+            {
+                "id": 8,
+                "question": "על פי נתוני ארגון 'בטרם' שנידונו בוועדות הכנסת (2020-2024), מדוע קיימת חשיבות אקוטית לחובת השגחת מבוגרים, וכיצד מתרחשת טביעת ילדים?",
+                "options": [
+                    "טביעת ילדים מלווה תמיד בצעקות שיכולות להסב את תשומת לב המציל, ולכן הורה צריך להיות קרוב כדי לצעוק.",
+                    "טביעת ילד מתרחשת בדממה מוחלטת (הילד אינו יכול לצעוק) ולעתים במים רדודים מאוד של 5-10 ס\"מ בלבד המכסים את פיו ואפו.",
+                    "ילדים נוטים להתעלף כתוצאה מחום קיצוני על החול ולאו דווקא לטבוע.",
+                    "ילדים הם רוב הנפגעים מפגיעת בעלי חיים ימיים ולכן ההשגחה נדרשת."
+                ],
+                "correctIndex": 1,
+                "explanation": "מסמך הרקע המבוסס על נתוני 'בטרם' מסביר שטביעה היא דוממת וכי פעוטות עשויים לטבוע ללא מאבק ויזואלי במים בעומק של סנטימטרים בודדים, מה שהופך קשר עין לקריטי."
+            },
+            {
+                "id": 9,
+                "question": "לפי סעיף 16(ג) לצו 2016, מהן דרישות המינימום שעל פיהן מחויבת רשות מקומית לקבוע את 'שעות הרחצה' בחופיה?",
+                "options": [
+                    "בין הזריחה לשקיעה, ללא הגבלת מינימום שעות.",
+                    "לפחות 12 שעות ביום בעונת הקיץ בלבד.",
+                    "שעות הרחצה ייקבעו בין זריחת השמש לשקיעתה, באופן שלא יפחתו מ-8 שעות ליום.",
+                    "השעות נקבעות בלעדית על ידי מנהל החוף בבוקר לפי מצב הים."
+                ],
+                "correctIndex": 2,
+                "explanation": "סעיף 16 קובע רגולציה ברורה: שעות הפעילות חייבות להשתבץ במהלך שעות האור, ולהבטיח שירותי הצלה למשך 8 שעות ביום לפחות."
+            },
+            {
+                "id": 10,
+                "question": "בדיונים העדכניים לקראת עונות 2025-2026, מהי הסוגיה המרכזית בנוגע ל'שעות הרחצה' שנידונה בכנסת על מנת לצמצם תמותה של מתרחצים?",
+                "options": [
+                    "ביטול מוחלט של שעות הרחצה והעברת האחריות לציבור.",
+                    "איסור פתיחת חופים בשבתות ובחגים.",
+                    "הצורך האקוטי להאריך את שעות הפעילות של תחנות ההצלה אל מעבר לשעה 18:00 (לכיוון 19:30), מכיוון שמשפחות רבות מגיעות בשעות אחר הצהריים המאוחרות.",
+                    "הוספת הפסקת צהריים חובה למצילים מ-14:00 עד 16:00."
+                ],
+                "correctIndex": 2,
+                "explanation": "ממסמכי הוועדה עולה כי השקיעה המאוחרת בקיץ מאפשרת הגעת משפחות לאחר 18:00 (עת תחנות ההצלה נסגרות לרוב), והארכת השעות היא צעד נדרש למניעת טביעות ללא השגחה."
+            },
+            {
+                "id": 11,
+                "question": "סעיף 17(א) לצו מ-2016 מעניק סמכות סגירת חוף. מי רשאי להורות על איסור רחצה במקום מוכרז מטעמי בטיחות או בריאות לתקופה של עד 14 ימים ברצף?",
+                "options": [
+                    "הרופא המחוזי בלבד.",
+                    "קצין המשטרה המקומי.",
+                    "ראש הרשות המקומית (מותנה בחובת התייעצות בחלק מהמקרים).",
+                    "המציל האחראי במשמרת."
+                ],
+                "correctIndex": 2,
+                "explanation": "הסמכות הרשמית להשבית חוף מוכרז למשך עד 14 ימים נתונה לראש הרשות המקומית (ולעיתים נדרש אישור מפקח ארצי להארכת מועד)."
+            },
+            {
+                "id": 12,
+                "question": "על אף סמכות ראש הרשות המקומית, איזו סמכות נקודתית לסגור אזור רחצה מסוכן מעניק סעיף 17(ו) למציל האחראי בתחנה?",
+                "options": [
+                    "אין למציל כל סמכות לאסור רחצה ללא צו שופט.",
+                    "מציל בדרגה שאינה נמוכה ממציל משנה שראה כי הרחצה מסכנת חיים בשל תנאי הים, רשאי (לאחר דיווח למנהל החוף) לאסור את הרחצה, להניף דגל שחור ולהציב שילוט מתאים.",
+                    "המציל מוסמך להחרים גלשנים כדי למנוע כניסה למים.",
+                    "מציל מוסמך לקנוס מתרחצים בעצמו עד שיצאו."
+                ],
+                "correctIndex": 1,
+                "explanation": "החוק מכיר בדינמיקה הפתאומית של הים, ונותן למציל הבכיר בשטח (מציל משנה ומעלה) את הכוח המנהלי לעצור רחצה באזור מסוכן בשל תנאי ים נקודתיים באופן מיידי."
+            },
+            {
+                "id": 13,
+                "question": "על פי סעיף 25(4) לצו 2016, מהי החובה האקטיבית של מציל במידה והונף 'דגל שחור' מעל לתחנת ההצלה?",
+                "options": [
+                    "להפעיל סירנה רצופה במשך חצי שעה ולנעול את התחנה.",
+                    "לשדר שריקות המזהירות שחיינים לא להתרחק מקו 10 המטרים.",
+                    "להורות אקטיבית למתרחצים לצאת מן המים.",
+                    "לדווח מידית למפקד המשטרה המקומית."
+                ],
+                "correctIndex": 2,
+                "explanation": "דגל שחור משמעותו 'הרחצה אסורה'. המחוקק קובע בסעיף זה חובה פוזיטיבית על המציל להורות ולהוציא אקטיבית את הקהל ולא רק להסתפק בהנפת הדגל."
+            },
+            {
+                "id": 14,
+                "question": "על פי התוספות לחוק ולצווי משרד הפנים (כגון התוספות השלישית והרביעית בצו מ-2016), באילו שפות חובה להציב את השלטים באתרי הרחצה?",
+                "options": [
+                    "עברית ואנגלית בלבד.",
+                    "עברית וערבית בלבד.",
+                    "עברית, אנגלית ורוסית.",
+                    "עברית, ערבית ואנגלית."
+                ],
+                "correctIndex": 3,
+                "explanation": "חוק התכנון ונהלי השילוט בתוספות לחוק קובעים באופן עקבי שימוש בשלוש שפות רשמיות / שפות אם ובינלאומיות עיקריות (עברית, ערבית ואנגלית) לצורכי בטיחות והזהרה."
+            },
+            {
+                "id": 15,
+                "question": "לפי התוספת הרביעית בחוק, אילו מידות מוגדרות לשלט המרכזי 'הנחיות כלליות לרוחצים במקום מוכרז' המוצב בכניסה הראשית לחוף?",
+                "options": [
+                    "70X70 סנטימטרים.",
+                    "50 סנטימטרים X 2 מטרים.",
+                    "1.30 מטרים X 2.00 מטרים.",
+                    "שלט פלסטיק A4 בלבד."
+                ],
+                "correctIndex": 2,
+                "explanation": "על פי התוספת הרביעית, שלט ההנחיות הראשי (חלק א', סעיף 1) יהיה בעל מידות מרשימות של 1.30X2.00 מטרים כדי להבטיח נראות בכניסה המרכזית."
+            },
+            {
+                "id": 16,
+                "question": "מהן ההוראות הספציפיות החלות על שילוט בחופי ים המלח, המתווספות לכיתוב הרגיל על פי התוספת הרביעית לצו?",
+                "options": [
+                    "אזהרה מפני טביעת סירות בשל מי מלח.",
+                    "אזהרה כי מי הים המלח שורפים במגע ראשוני ויש להמתין להסתגלות.",
+                    "הוראות בטיחות מיוחדות: אין לשתות מן המים ואין לטבול את הראש; אם נבלעו מים פנו לקבלת עזרה ראשונה; כדי לצוף יש להגיע תחילה למצב ישיבה.",
+                    "אזהרה על הופעת כרישים נדירה."
+                ],
+                "correctIndex": 2,
+                "explanation": "סעיף 1 לתוספת הרביעית מפרט את אזהרות הבריאות ההכרחיות למים סופר-מלוחים, המהווים סכנה לדרכי הנשימה ולעיניים, לרבות הנחיה פיזית לגבי הציפה."
+            },
+            {
+                "id": 17,
+                "question": "על פי סעיף 29 לצו מ-2016, אילו פריטים נאסרו כליל להכנסה לתוך 'מקום רחצה מוכרז', ומה הרציונל שקבע המחוקק?",
+                "options": [
+                    "כלי פלסטיק חד-פעמיים למטרת שמירה על הסביבה החופית בלבד.",
+                    "בקבוקי זכוכית וחומרים העלולים להתפוצץ או להתלקח, וזאת כדי לא לסכן את בטיחות ושלום הציבור הנע יחף על החול.",
+                    "גלשני גלים מפלסטיק קשיח בלבד.",
+                    "אמצעי צל פרטיים כגון שמשיות או אוהלים מתקפלים."
+                ],
+                "correctIndex": 1,
+                "explanation": "סעיף 29 קובע איסור פלילי ורגולטורי על הכנסת זכוכיות וחומרים נפיצים/דליקים, במטרה למנוע פציעות חתך ופיצוצים באזור צפוף."
+            },
+            {
+                "id": 18,
+                "question": "איזה שלט נדרש להציב בכניסה ל'שביל הגישה לשובר גלים' על פי תוספת 4, סעיף 10 לצו?",
+                "options": [
+                    "שלט צהוב: 'זהירות החלקה בגלל מי ים'.",
+                    "שלט 'העלייה לשובר הגלים אסורה - סכנת החלקה וטביעה'.",
+                    "שלט המציין 'דיג מותר משעה 18:00'.",
+                    "שלט המנחה 'לקפוץ למים במרחק מטר לפחות מהסלעים'."
+                ],
+                "correctIndex": 1,
+                "explanation": "העלייה לשובר גלים אסורה ומסוכנת בשל ירוקת, החלקה, וגלים פתאומיים. התוספת מחייבת הצבת שלט המפרש אזהרה זו בבירור."
+            },
+            {
+                "id": 19,
+                "question": "על פי סעיף 28 לצו ההסדרה מ-2016, אילו מגבלות חלות על שיט וגלישה בתוך גבולות מקום הרחצה המוכרז?",
+                "options": [
+                    "מותר לגלוש רק בשעות הבוקר עד 10:00.",
+                    "השטת סירות ממונעות מותרת, אך רק לזכיינים של העירייה.",
+                    "לא יגלוש אדם בגלשן גלים/מפרש ולא ישיט כלי שיט במקום רחצה מוכרז, אלא לצרכי חילוץ או פיקוח בלבד.",
+                    "מותר להשיט אופנועי ים בלבד אם יש להם מגן מדחף (פרופלור)."
+                ],
+                "correctIndex": 2,
+                "explanation": "החוק מייצר חציצה מוחלטת (הפרדת שימושים) בין משתמשי ספורט ימי ממונע ולא-ממונע (העלולים לדרוס שחיינים) לבין ציבור המתרחצים בתחום המוכרז."
+            },
+            {
+                "id": 20,
+                "question": "על פי סעיף 22 לצו 2016, איזו חובה חלה על הרשות המקומית בנוגע לדרכי גישה פיזיות לחוף המוכרז?",
+                "options": [
+                    "לסלול כביש אספלט עד לקו המים ממש להורדת ציוד עזר נכים.",
+                    "להבטיח תשתית לחניה חינם לתושבי העיר בלבד.",
+                    "לשמור דרך מהירה, נוחה ופנויה ממכשולים שתשמש כדרך גישה נגישה לרכב ביטחון (לרבות אמבולנס) לצורך פינוי נפגעים.",
+                    "לספק שירותי שאטלים מתחנת הרכבת הקרובה בעונת הקיץ."
+                ],
+                "correctIndex": 2,
+                "explanation": "סעיף 22 בצו מחייב קיום 'ציר פינוי רפואי / ביטחוני' פתוח ללא הרף כדי לאפשר הגעת אמבולנס עד לתחנת העזרה הראשונה על החוף בעת אירועי טביעה."
+            },
+            {
+                "id": 21,
+                "question": "מי הם הגורמים המורשים במדינת ישראל לאכוף את איסורי הכניסה למים או הפרת חוקי העזר בחופי הים (בנוסף למשטרה)?",
+                "options": [
+                    "מנהל החופים בלבד.",
+                    "המציל המשנה ומעלה.",
+                    "סדרן או פקח שראש הרשות המקומית הסמיך בכתב כעובד רשות מוסמך.",
+                    "מגיש העזרה הראשונה במקרה שהמציל עסוק."
+                ],
+                "correctIndex": 2,
+                "explanation": "לפי החקיקה ולפי חוק איסור נסיעה ברכב בחוף הים, הרשות אצלה סמכויות מנהליות לפקחיה לאכיפת עבירות ולחלוקת דו\"חות בתוך השטחים המוניציפליים."
+            },
+            {
+                "id": 22,
+                "question": "על פי תורת ההצלה ותורת המטאורולוגיה, כיצד מוגדר מנגנון היווצרות ה'רוח'?",
+                "options": [
+                    "רוח נוצרת כתוצאה מגאות ושפל של הירח.",
+                    "האוויר החם והקל יותר שנמצא קרוב לפני כדור הארץ (שהתחמם מהשמש) עולה מעלה, ושם פוגש אוויר קר ודחוס היורד מטה. תנועת התחלופה וזרימת האוויר ביניהם יוצרת את הרוח.",
+                    "חיכוך תנועת שוברי הגלים וקרקעית הים סוחפת מסות אוויר לקו החוף.",
+                    "רוח נוצרת אך ורק בשל סיבוב כדור הארץ סביב צירו העצמי בקו המשווה."
+                ],
+                "correctIndex": 1,
+                "explanation": "רוח היא תופעה תרמודינמית (קונבקציה) – הפרשי טמפרטורה ולחץ אוויר (אוויר חם עולה ואוויר קר יורד למלא את מקומו) הם המנוע לזרמי האוויר שנקראים רוח."
+            },
+            {
+                "id": 23,
+                "question": "מהי התופעה האקלימית היומית המכונה 'בריזה' (רוח ים ורוח יבשה) וכיצד היא מושפעת?",
+                "options": [
+                    "תופעה שבה בקיץ היבשה חמה ביום יותר מהים ולכן הרוח מנשבת מן הים ליבשה; ואילו בלילה הים נותר חם יותר והרוח מתהפכת ונושבת מהיבשה אל הים.",
+                    "תופעה המתרחשת רק בימי חורף כאשר יורד גשם על החולות.",
+                    "תנועה קבועה של גלי ענק מהאוקיינוס המייצרת לחץ אוויר.",
+                    "חסימה טופוגרפית של רוחות על ידי הרי ירושלים."
+                ],
+                "correctIndex": 0,
+                "explanation": "בריזה (Sea breeze / Land breeze) היא מיקרו-אקלים הנוצר מקצב התחממות שונה. מים אוגרים ומשחררים חום לאט יותר מסלע/חול, לכן הלחצים מתהפכים בין היום והלילה."
+            },
+            {
+                "id": 24,
+                "question": "על פי תורת ההצלה בחופי דרום הים התיכון של ישראל, מהו כיוונה של 'הזרימה החופית' (הזרם הכללי בים פתוח) ומהי מהירותה לערך?",
+                "options": [
+                    "זרימה לכיוון מערב במהירות 5 קמ\"ש.",
+                    "זרימה חופית המופנית כלפי צפון, במהירות ממוצעת של 0.5 קמ\"ש עד 2 קמ\"ש מעבר לתחום המשברים.",
+                    "זרימה לכיוון דרום במהירות 1 קמ\"ש.",
+                    "בים התיכון לא קיימת זרימה חופית למעט בזמן סופות מזרחיות."
+                ],
+                "correctIndex": 1,
+                "explanation": "בשל כיוון פגיעת הגלים (הקשור למבנה האגן המזרחי של הים התיכון), הזרם המקביל לחוף באזור זה נע דרך קבע צפונה."
+            },
+            {
+                "id": 25,
+                "question": "איזו משמעות קריטית ומסוכנת יש להופעת 'רוח דרומית' בלבד בים התיכון מבחינת פעילות המצילים?",
+                "options": [
+                    "היא מביאה גל חום השורף את עורם של המתרחצים במים.",
+                    "היא מחליקה את פני המים לגמרי ומונעת גלישת גלים.",
+                    "רוח זו 'מעלה את הים', יוצרת גלי ים גבוהים ומזרזת היווצרות של תעלות זרמי פריצה נסוגים המסכנים חיים במיידי.",
+                    "היא סוחפת מתרחצים למצרים."
+                ],
+                "correctIndex": 2,
+                "explanation": "רוח דרומית (ודרומית-מערבית) בים התיכון מרימה משברי גלים מסיביים, מפתחת תעלות ניקוז של מים חוזרים ומייצרת סחף הדורש הנפת דגלים שחורים/אדומים."
+            },
+            {
+                "id": 26,
+                "question": "מהי 'שרקייה' (רוח מזרחית) בחופי הים התיכון ומה סכנתה הייחודית?",
+                "options": [
+                    "רוח קרה היוצרת סופות ברקים ורעמים.",
+                    "רוח שמנשבת מכיוון היבשה אל הים (מופיעה לרוב בעונות המעבר), והיא מסוכנת מאוד כיוון שהיא סוחפת בקלות מתרחצים, ובעיקר ילדים ואנשים עם אמצעי ציפה וסירות גומי, אל לב ים פתוח.",
+                    "רוח הגורמת לגלי צינור מסיביים שמתנפצים על הטיילת.",
+                    "זוהי רוח מדברית הממלאת את המים בבוץ ומונעת רחצה היגיינית."
+                ],
+                "correctIndex": 1,
+                "explanation": "סכנת השרקייה נובעת מהיעדר גלים ברורים לדחיפה חזרה לחוף, יחד עם וקטור רוח הדוחף באין מפריע גופים צפים הרחק אל תוך מימי האוקיינוס/ים התיכון ללא דרך חזרה קלה."
+            },
+            {
+                "id": 27,
+                "question": "בתקופת הקיץ (בשעות 11:00 עד 15:00), מהי הרוח הדומיננטית והאופיינית ביותר בחופי הים התיכון של ישראל שמעצימה את הגלים?",
+                "options": [
+                    "רוח מזרחית יבשה.",
+                    "רוח מערבית (ודרומית-מערבית) המנשבת מן הים אל היבשה.",
+                    "רוח צפונית קרה בלבד.",
+                    "רוח ציקלון טרופית עונתית."
+                ],
+                "correctIndex": 1,
+                "explanation": "בריזת הים בקיץ מגיעה לשיאה בשעות צהריים אלו וכיוונה לרוב מערבי/דרום-מערבי, מה שגורם להעצמת הגלים על קו החוף."
+            },
+            {
+                "id": 28,
+                "question": "בעונת המעבר בים התיכון עשויים לחול ימי חמסין. איזו תופעת טבע חזותית המסכנת מתרחצים מתרחצים לעיתים קרובות בתנאים אלו בשעות הבוקר?",
+                "options": [
+                    "סופות חול אדומות המעוורות את המתרחצים.",
+                    "ערפל ימי (המוסע מעומק הים אל עבר החוף), אשר מסכן את המתרחצים בשל אובדן קשר עין מוחלט עם המציל ודורש הוצאה מהירה מהמים.",
+                    "הים נצבע בצבע ירוק זרחני המעיד על פריחת אצות רעילות.",
+                    "שפל קיצוני הגורם להתרחקות המים עד 200 מטר מהחוף."
+                ],
+                "correctIndex": 1,
+                "explanation": "ערפל ים נוצר כשאוויר חם מהיבשה (או חמסין) בא במגע עם מי הים הקרים. איבוד קשר העין הוא סכנה מבצעית אקוטית הדורשת סגירת הים."
+            },
+            {
+                "id": 29,
+                "question": "על פי תורת ההצלה, מהו המנגנון הפיזיקלי היוצר את תופעת 'זרם פריצה' (Rip Current)?",
+                "options": [
+                    "נחשולי ענק תת-קרקעיים הפורצים משברים בלוחות הטקטוניים.",
+                    "תנועת מים עודפים שנדחפו לחוף על ידי גלים נשברים. היות והגלים נשברים באסימטריה, באזורים מסוימים מצטברת מסת מים גדולה המנקזת את עצמה חזרה לים הפתוח במסלול מעגלי הבוחר את דרך ההתנגדות הנמוכה ביותר (כגון בורות).",
+                    "שאיבה מכנית ממפעלי התפלת מים במרחק של מספר קילומטרים.",
+                    "התאדות מהירה של פני המים הגורמת לשקיעה."
+                ],
+                "correctIndex": 1,
+                "explanation": "מים חייבים לחזור לים. מסה של מים (Backwash) המצטברת על קו החוף חוזרת בחוזקה, חופרת תעלה בחול ומייצרת נהר ימי חזק אל כיוון העומק המכונה זרם פריצה."
+            },
+            {
+                "id": 30,
+                "question": "כיצד על מציל או מתרחץ לזהות ויזואלית מיקום של זרם פריצה (זרם נסוג)?",
+                "options": [
+                    "צבע מים עכור וכהה יותר (בשל עומק וסחף חול), היעדר שבירת גלים וקצף לבן עז באותה רצועה ספציפית, ותנועה נראית לעין של לכלוך או קצף לכיוון הים הפתוח.",
+                    "צבע מים לבן בוהק, גלים גבוהים מאוד הנשברים בדיוק על אותה נקודה.",
+                    "קפיצות מרובות של דגים מחוץ למים באזור מסוים.",
+                    "האזור בו משחקים ילדים תמיד בחול הטובעני."
+                ],
+                "correctIndex": 0,
+                "explanation": "תעלת הפריצה עמוקה יותר (ולכן כהה יותר, הגלים לא 'נתקעים' בקרקעית ולכן לא נשברים בה), ויש בה זרימה נגדית הסוחפת חול וקצף החוצה."
+            },
+            {
+                "id": 31,
+                "question": "איזו טעות טקטית אופיינית עושים מתרחצים הנקלעים לזרם פריצה, ומהי ההמלצה הנכונה להיחלצות?",
+                "options": [
+                    "הם קוראים למציל בעוד עליהם לשחות בעוצמה מתחת למים. המלצה: צלילת נשימה לקרקעית.",
+                    "הם מנסים להסיר בגדים. המלצה: הישאר לבוש לצורך ציפה.",
+                    "הם מנסים לשחות ישירות חזרה לחוף (נגד הזרם החזק), מתעייפים וטובעים. המלצה: יש לצוף ולהמתין שהזרם ייחלש בעומק (בדרך כלל כ-50-100 מטר מקו החוף), או לשחות הצדה במקביל לחוף כדי לצאת ממוקד הזרם.",
+                    "הם עוצמים עיניים ומחכים לגל. המלצה: לשחות לאט במעגלים במקום."
+                ],
+                "correctIndex": 2,
+                "explanation": "זרם פריצה חזק מכל שחיין אולימפי (מהירותו יכולה להגיע ל-2 מטר לשנייה). שחייה נגדו גורמת לאפיסת כוחות. יש לצוף או לשחות הצידה כדי לצאת מרוחב התעלה."
+            },
+            {
+                "id": 32,
+                "question": "המונח המקצועי בתורת ההצלה 'שתיל' (Shtil) מתייחס ל-:",
+                "options": [
+                    "התפתחות של רוח מערבית בשעות הבוקר.",
+                    "אדם אשר 'נשתל' בחול עקב מערבולת וזקוק לחילוץ עם גלגל.",
+                    "מרווח הזמן השקט בין קבוצות של גלים ('התקפות'), שבו משברי הגלים פוסקים לזמן קצר ומאפשרים כניסה בטוחה של החסקה לים.",
+                    "עמדת תצפית נוספת מעץ המוצבת בקו המים על ידי הפקחים."
+                ],
+                "correctIndex": 2,
+                "explanation": "'שתיל' הוא חלון הזמן האופטימלי (לרוב בין 'סטים' של גלים) בו הים נרגע לשניות או דקות, ועל המציל לתזמן את דחיפת הסירה למים בדיוק בנקודה זו."
+            },
+            {
+                "id": 33,
+                "question": "מהו 'גל קשתי' הידוע גם כ'גל צינור' ולמה הוא נחשב למסוכן?",
+                "options": [
+                    "זהו גל פצפון שנשבר במים עמוקים. מסוכן כי הוא מושך מדוזות.",
+                    "זהו מצב של גלים מרובים (התקפה של 6-7 גלים).",
+                    "כמות גדולה של מים הנשברת בבת אחת עקב היתקלות התקדמות הגל בזרם מים נגדי, ויוצרת מבנה חלול. הוא מסוכן עקב הערבול החזק בבסיסו והכוח שבו הוא מטיל את המתרחץ לקרקעית.",
+                    "זהו שמו של הצונאמי בים התיכון והוא מגיע ללא אזהרה."
+                ],
+                "correctIndex": 2,
+                "explanation": "גל צינור נוצר כשבסיס הגל מואט (לרוב עקב זרם נגדי או מדרגת קרקעית פתאומית) וראש הגל ממשיך במהירות וקורס קדימה. כוח הנפילה שלו (lip) מרסק ומערבל פנימה."
+            },
+            {
+                "id": 34,
+                "question": "המונח הגאוגרפי 'טומבולו' מוזכר בתורת ההצלה בקשר למבנה החוף. מה פירושו?",
+                "options": [
+                    "לשונית של חול או רצועת חוף המחברת בין קו החוף היבש לבין אי או שובר גלים הנמצא בתוך הים.",
+                    "מפגש בין זרם דרומי לזרם צפוני היוצר אזור עכור של אצות.",
+                    "שמו של התורן שמחזיק את מערכת הכריזה על גג הסוכה.",
+                    "אזור התארגנות של כלי רכב אמפיביים במרינה הרצליה בלבד."
+                ],
+                "correctIndex": 0,
+                "explanation": "טומבולו הוא מושג מורפולוגי. נוכחות שובר גלים מונעת את תנועת הגלים באזור הצל שלו, חול שוקע שם ומייצר עם הזמן גשר יבשתי (לשונית) מהחוף אל השובר."
+            },
+            {
+                "id": 35,
+                "question": "כדי לייצר 'רצועת רחצה' בטוחה, מחפש המציל טופוגרפיה המכונה 'גבעה' מתחת למים. מהם המאפיינים של אזור כזה?",
+                "options": [
+                    "אזור בעל זרם פריצה מהיר כדי לעזור לאנשים להגיע לעומק מהר.",
+                    "אזור שיש בו המון אצות למנוע החלקה.",
+                    "שטח שבו קיימת הצטברות חול (שרטון/מים רדודים), הגורמת לגלים להישבר בקו ישר לאורך תחום נרחב, המים בעלי גוון בהיר, והקצף הלבן אחיד ללא תעלות ובורות מסוכנים.",
+                    "אזור מוקף סלעים גדולים המספקים מסתור מפני הרוח."
+                ],
+                "correctIndex": 2,
+                "explanation": "באזור רדוד (גבעה/שרטון) הגלים נשברים באחידות ומתפזרת האנרגיה שלהם, ללא היווצרות של זרמי פריצה נקודתיים במרכז הרצועה, ולכן זהו האזור האידיאלי לרחצה."
+            },
+            {
+                "id": 36,
+                "question": "במידה ורוח דרומית-מערבית חזקה מנשבת בים התיכון (ואין זרם אחר), לאיזה כיוון ייסחף קהל המתרחצים במים באופן טבעי?",
+                "options": [
+                    "ייסחף עמוק אל לב הים (מערבה).",
+                    "ייסחף דרומה לאורך החוף.",
+                    "ייסחף צפונה (לאורך החוף ולכיוון היבשה בעקיפין).",
+                    "המתרחצים יישארו במקומם בדיוק עקב אפקט העיגון של החול."
+                ],
+                "correctIndex": 2,
+                "explanation": "וקטור הרוח הדרומית-מערבית בים התיכון דוחף את מסת המים (ואת המתרחצים הצפים בה) בזווית חדה למחצה אל החוף אך צפונה לאורכו."
+            },
+            {
+                "id": 37,
+                "question": "תופעת ה'גאות והשפל' משפיעה על מפלס המים היומי בחופי הים הפתוח (כמו האוקיינוסים וים סוף). כיצד מוגדר המנגנון הפיזיקלי שלה כפי שמלמדת תורת ההצלה?",
+                "options": [
+                    "רוחות עונתיות נושבות מסוף יבשת אחת לאחרת.",
+                    "כוח הכבידה של הירח (והשמש) מותח את כדור הארץ (ובעיקר את המים שעל פניו) לאורך ציר הארץ-ירח, כך שנוצרות שתי 'בליטות' מים בצורה אובלית הגורמות לגאות.",
+                    "סיבוב כדור הארץ סביב השמש משנה את זווית קרני האור המחממות את המים, מה שגורם להם להתרחב ביום ולהתכווץ בלילה.",
+                    "תנועת הלוחות הטקטוניים גורמת לתזוזה מחזורית של קרקעית הים בדומה לנשימה."
+                ],
+                "correctIndex": 1,
+                "explanation": "תורת ההצלה מציינת את כוח המשיכה (הגרביטציה) של הירח כמחולל העיקרי למשיכת מעטפת המים. נוצרת גאות גם בצד הרחוק מהירח (עקב כוח צנטריפוגלי), וכך מקבלים מחזורי גאות ושפל."
+            },
+            {
+                "id": 38,
+                "question": "מבחינת מבנה פעולות חילוץ, מה יהיה הכלי האופטימלי שבו יבחר מציל על מנת להציל 'טובע מחוסר הכרה' הנמצא מעבר למשברים בעומק הים?",
+                "options": [
+                    "גלגל הצלה אישי קשור לחבל מן החוף.",
+                    "מצוף 'טורפדו' כתום ללא רצועות.",
+                    "סירת ההצלה (חסקה), משום שהיא מהווה משטח יציב ויבש המאפשר להעלות את הטובע ולהתחיל לבצע בו פעולות החייאה מידיות כבר בעומק או במהלך החתירה לחוף.",
+                    "חבל הצלה בלבד עם מציל אחד השוחה ללא כלי עזר."
+                ],
+                "correctIndex": 2,
+                "explanation": "החסקה מעניקה לפעולות החילוץ פלטפורמה אדירה המונעת טביעה חוזרת ומאפשרת יישום אלגוריתם C.P.R (כולל הנשמות ועיסויים) בסביבה יבשה יחסית תוך כדי חילוץ."
+            },
+            {
+                "id": 39,
+                "question": "כאשר המציל קופץ אל 'החסקה' מול גלים חזקים בסמוך לחוף (כניסה לים גלי), היכן הוא אמור לעמוד פיזית על הסירה במהלך החתירה פנימה?",
+                "options": [
+                    "ממש על חרטום הסירה כדי לשבור את הגלים בעזרת משקל גופו.",
+                    "במרכז הגיאומטרי המדויק של הסירה לשיווי משקל מושלם.",
+                    "בשליש האחורי (קרוב למרכז אך לכיוון הירכתיים), וזאת כדי להוריד את מרכז הכובד ולמנוע מחרטום הסירה להזדקר מטה ולהתחפר במים ('לצלול') כאשר הסירה יורדת מגל.",
+                    "לעמוד תמיד מחוץ לסירה ולשחות תוך כדי משיכתה בשתי ידיו עד שיירגעו הגלים."
+                ],
+                "correctIndex": 2,
+                "explanation": "פיזיקת התנועה של הסירה מחייבת הרמת החרטום בזמן התנגשות עם גלים. עמידה מאחור וכיווץ ברכיים (הנמכת מרכז כובד) מונעת התהפכות והתחפרות של קדמת הסירה בעת גלישה מהגל."
+            },
+            {
+                "id": 40,
+                "question": "הגעת לטובע בלב ים בעזרת החסקה, העלית אותו עליה, ועכשיו עליך 'לרדת מגובה גל' לכיוון החוף. חרטום הסירה מתחיל לנטות בחדות כלפי מטה. באיזו פעולה טקטית עליך לנקוט כדי לאזן את הסירה?",
+                "options": [
+                    "לעזוב הכל ולקפוץ למים באופן מידי.",
+                    "לנוע במהירות לחלק הקדמי (חרטום) וללחוץ עליו למטה בידיים.",
+                    "להתמקם בירכתיים (החלק האחורי) בברכיים כפופות, ולהפעיל 'ניעות' ולחיצות קלות כלפי מטה יחד עם החתירה, כדי שמרכז הכובד הנמוך והאחורי ישמור את החרטום מעל פני המים ולא יתן לו להתחפר.",
+                    "לעמוד זקוף במרכז הסירה ולהשתמש במשוט כאנטנה כדי להזהיר מתרחצים."
+                ],
+                "correctIndex": 2,
+                "explanation": "מניעת התחפרות ('Diving' או Pearling של החסקה) מתבצעת על ידי נסיגה לירכתיים, שינוי זווית חרטום כלפי מעלה באמצעות משקל הגוף, ושמירה על קצב חתירה."
+            },
+            {
+                "id": 41,
+                "question": "במהלך תהליך פינוי של טובע מהחסקה אל עבר קרקעית החוף היבשה, מהי שיטת ההובלה ולפי איזה מנח (כיוון ראש) נהוג להניח את הניצול (בים התיכון)?",
+                "options": [
+                    "העברה בנשיאת כתף, והנחת הטובע על בטנו כשראשו פונה מזרחה כדי לנקז מים מזוהמים.",
+                    "גרירה מאגן הירכיים והעמדת הטובע על רגליו לצורך בדיקת הכרה.",
+                    "נשיאת בית שחי מהים, מעבר לנשיאת 'אוכף' (או ידיים) במים הרדודים מאוד, והנחת הטובע על גבו (פרקדן) מעבר לקו המים כשהראש בכיוון מערב (לים) לטובת טיפול החייאה מיטבי במישורי ההחייאה.",
+                    "השארתו בחסקה על קו המים והמתנה לרופא בלבד."
+                ],
+                "correctIndex": 2,
+                "explanation": "תורת ההצלה מלמדת להניח את המטופל בשכיבת פרקדן עם הראש פונה למערב (בישראל, כיוון הים) כדי להפחית סינוור על המטפלים ולהתאים לשיפוע הקרקע הסטנדרטי בחופים (הראש מעט נמוך מהרגליים לזרימת דם או מאוזן)."
+            },
+            {
+                "id": 42,
+                "question": "כאשר המציל נדרש להגיע במהירות אל טובע הנמצא בלב 'זרם פריצה', תוך שימוש ב'גלגל הצלה' בלבד, מהי הטכניקה האופטימלית לביצוע פעולת הצלה זו?",
+                "options": [
+                    "שחייה איטית נגד הזרם עם הגלגל קשור למותניים, הגשה מרחוק והוראה לטובע לשחות בכוחות עצמו בחזרה באותו מסלול.",
+                    "ריצה על החוף לנקודה האופטימלית ביותר (לעתים כניסה דרך גבעה סמוכה במים רדודים), שחייה במקביל / אל תוך הזרם בסיוע הגלים, הדיפת הגלגל קדימה, רתימת הטובע לתוך הגלגל (שתי ידיים עוטפות), הפיכתו והרגעתו, ואז גרירה של הטובע – הצידה אל עבר גבעה סמוכה ולא נגד הזרם חזרה לחוף.",
+                    "שחייה מתחת למים והפתעת הטובע מאחור מבלי שיבחין בגלגל כדי שלא ישתולל, ואז קשירתו לגלגל בחבל דק.",
+                    "השלכת הגלגל ממרחק של 20 מטרים לתוך הזרם, וחזרה לתחנה עד שהגלגל ייסחף החוצה."
+                ],
+                "correctIndex": 1,
+                "explanation": "כניסה מחושבת (מציאת מסלול גישה מהיר גם אם עקיף), הגשה בטוחה של הגלגל לחצי גוף, ואז חילוץ מחושב החוצה מהזרם (הצידה, לעבר גבעה שבה יש קרקע מוצקה או גלים הדוחפים פנימה)."
+            },
+            {
+                "id": 43,
+                "question": "בסיטואציה רבת סכנה שבה מציל מזהה במקביל מספר טובעים (למשל, עשרות ילדים מקייטנה) בתוך תעלת זרם נסוג קרוב לחוף יחסית. איזו טכניקת חילוץ ייעודית מערבת כוח אדם רב ולא חסקה בודדת?",
+                "options": [
+                    "הוצאת צו הרחקה ממשטרת ישראל.",
+                    "הפעלת רחפן הצלה בלבד והמתנה לכוחות חיל הים.",
+                    "'שיטת השרשרת' – מצילים ויחידים נוספים אוחזים ידיים ויוצרים שרשרת אנושית מהחוף הבטוח (גבעה או אזור רדוד) אל עבר הטובעים, על מנת לשלוף אותם בצורה קבוצתית ממקום הסכנה אל אזור שבו ניתן לעמוד בבטחה.",
+                    "שחייה במעגלים מסביב לקבוצה תוך שריקות התרעה."
+                ],
+                "correctIndex": 2,
+                "explanation": "שיטת השרשרת האנושית (Human Chain) היא פרקטיקה מתורת ההצלה למצבי המוני מתרחצים בקרבת חוף הנקלעים לבור או מדרגה. חיבור האנשים מעניק עוגן מסיבי אל הקרקע המונע מכל אחד להיסחף."
+            },
+            {
+                "id": 44,
+                "question": "סממנים מוקדמים של 'טובע בהכרה' הנמצא בעומק הים (טובע פעיל) יכללו בדרך כלל את הפעולות הבאות, מלבד:",
+                "options": [
+                    "שחייה במאמץ אדיר אך ללא התקדמות פיזית לכיוון החוף.",
+                    "שינוי תכוף ובלתי אופייני בסגנונות שחייה (מעבר מחזה למעין חתירה נואשת והתהפכות מהבטן לגב כדי להסדיר נשימה).",
+                    "הבעת פנים המעידה על פאניקה, חבטות קצף תכופות ותנועות עלייה וירידה עוויתיות.",
+                    "שכיבה פסיבית ושקטה מוחלטת עם פנים אל תוך המים במשך דקות ארוכות ללא שום תנועת שריר."
+                ],
+                "correctIndex": 3,
+                "explanation": "אופציה 3 מתארת 'טובע שקט' או מחוסר הכרה (למשל לאחר דום לב או פגיעת ראש). טובע בהכרה (פעיל/משתולל) נאבק באופן אקטיבי מול חוקי הפיזיקה כדי להשאיר את הפה מעל קו המים."
+            },
+            {
+                "id": 45,
+                "question": "פיזיולוגיה ורפואת חירום: מהו המנגנון הקטלני והמהיר המוביל למוות במקרה של שאיפת מים מתוקים (למשל בטביעה בים הכנרת)?",
+                "options": [
+                    "המים המתוקים מצטברים בריאות ומונעים מעבר חמצן בגלל חנק פיזי בלבד שאורך חצי שעה.",
+                    "המים המתוקים מכילים חיידקים (אלגיות) החוסמים את קנה הנשימה בתוך שניות.",
+                    "המים הם היפוטוניים (ריכוז מלחים נמוך). הם נספגים מיד (1-3 דקות) מהריאות אל מחזור הדם, גורמים לדילול מלחי הדם, הרס כדוריות דם אדומות (המוליזה), ושחרור מסיבי של אשלגן. עליית האשלגן משבשת פעילות הלב וגורמת לפרפור חדרים ולמוות מידי.",
+                    "המים המתוקים מגיעים למוח דרך תעלות האוזן וגורמים לדימום מוחי מהיר."
+                ],
+                "correctIndex": 2,
+                "explanation": "זהו עיקרון מרכזי בעזרה ראשונה של הצלה: מים מתוקים יוצרים לחץ אוסמוטי ההפוך למים מלוחים, נספגים לדם, הורסים את תאי הדם ומשחררים אלקטרוליטים (אשלגן) העוצרים את פעולת החשמל בלב."
+            },
+            {
+                "id": 46,
+                "question": "לעומת זאת, מהו מנגנון הפגיעה במקרה של שאיפת מים מלוחים (ים התיכון או ים סוף)?",
+                "options": [
+                    "המים המלוחים שורפים את רקמת הריאה עד ליצירת נקבים תוך דקה אחת בלבד.",
+                    "מי הים, שהינם היפרטוניים (עתירי מלחים), שואבים מים מתוך כלי הדם אל תוך חלל הריאות. הריאות מתמלאות בנוזלים פיזיולוגיים, מתפתחת בצקת ריאות חריפה, והמוות חל כתוצאה מחנק טהור תוך 5-8 דקות.",
+                    "המלחים מתגבשים במחזור הדם לסלעים קטנים הסותמים את אבי העורקים.",
+                    "מים מלוחים גורמים תמיד להקאות חוזרות ואין שום השפעה על הריאות עצמן."
+                ],
+                "correctIndex": 1,
+                "explanation": "המים המלוחים גורמים לתהליך אוסמוטי הפוך למים מתוקים - נוזל יוצא מהדם לריאות (בצקת). כדוריות הדם האדומות לא מתפרקות מיד, לכן הלב יכול להמשיך לפעום קצת יותר עד לאספיקציה מלאה (חוסר חמצן)."
+            },
+            {
+                "id": 47,
+                "question": "בבדיקת דופק של 'טובע מחוסר הכרה' על החוף, היכן מציל/חובש יבצע את המישוש, ומהי הטכניקה הנכונה?",
+                "options": [
+                    "מישוש בעורק הרדיאלי (בשורש כף היד) או עורק הקרוטיד (צוואר) באמצעות שתי אצבעות (האצבע המורה והאמה). אין להשתמש באגודל בשל הדופק העצמי המורגש בה.",
+                    "מישוש בצד שמאל של החזה באמצעות כף יד שלמה במשך דקה.",
+                    "הנחת אוזן על בטנו של הטובע כדי לשמוע את פעימות הלב דרך הקיבה.",
+                    "בדיקת עורק הברך באמצעות האגודל תוך הפעלת לחץ מרבי."
+                ],
+                "correctIndex": 0,
+                "explanation": "החייאה C.P.R: חיפוש דופק אצל מבוגר מחוסר הכרה יתבצע בעורק הצווארי (קרוטיד) למשך מקסימום 10 שניות בעזרת 2-3 אצבעות."
+            },
+            {
+                "id": 48,
+                "question": "על פי 'יומן שגרת פתיחת תחנת ההצלה בבוקר', מהו סדר הפעולות ההגיוני והנכון ביותר מרגע הגעת צוות המצילים?",
+                "options": [
+                    "1. הנפת דגל לבן. 2. פתיחת התחנה. 3. ארוחת בוקר. 4. צפייה לים.",
+                    "1. הגעה לתחנה בזמן. 2. פתיחת תריס. 3. מבט מיידי לים וסריקה לזיהוי מתרחצים במצוקה. 4. הערכת כיווני רוח וסכנות (איתור בורות). 5. הוצאת ציוד הצלה למצב כוננות מוחלט (כולל סירה לחצובות). 6. סימון שטח הרחצה ותיחומו בדגלים. 7. הנפת דגל המצב העדכני. 8. כתיבה ביומן אירועים.",
+                    "1. סידור סוכת הצל לצוות. 2. הדלקת מוזיקה. 3. כניסה למים עם חסקה. 4. מילוי יומן.",
+                    "אין סדר שגרה מוגדר, כל תחנה פועלת לפי החלטת מנהל החוף בלבד."
+                ],
+                "correctIndex": 1,
+                "explanation": "תורת ההצלה מגדירה שגרה צבאית-מבצעית לבוקר: סריקת השטח בראש ובראשונה מחשש לאירוע מתגלגל מהלילה, הערכת המטאורולוגיה, פריסת ציוד המבטיחה מוכנות לזינוק, ולבסוף תיחום רשמי של הגזרות."
+            },
+            {
+                "id": 49,
+                "question": "כאשר המציל בוחר לקבוע ולסמן את 'שטח הרחצה המוכרז' (על ידי דגלים אדומים בחוף), אילו שיקולים טופוגרפיים מנחים אותו בבחירת המיקום המדויק בכל בוקר?",
+                "options": [
+                    "הוא חייב לקבוע את השטח בדיוק מול הכניסה למסעדה הקרובה כדי לקדם מסחר.",
+                    "השטח נבחר על בסיס טופוגרפיית הקרקעית: איתור 'גבעת חול' שבה הגלים נשברים בקו ישר, הקצף אחיד, המים רדודים יחסית, ויש לתחם את הגבולות (דגלים אדומים) תוך קביעת מרווח ביטחון משמעותי מזרמי הפריצה והבורות (שיסומנו בדגלים שחורים) הנמצאים בצדדים.",
+                    "הוא בוחר תמיד את השטח העמוק ביותר כדי שאנשים לא יישרטו מהחול.",
+                    "השטח קבוע למשך עשור ואין למציל כל סמכות לשנות את גבולות הרחצה בהתאם לים."
+                ],
+                "correctIndex": 1,
+                "explanation": "דינמיקת הקרקעית (תנועת השרטונות) משתנה לעתים משבוע לשבוע. על המציל לאתר את הנקודה הבטוחה ביותר בבקר (הגבעה) ולתחם אותה בדגלים אדומים (אזור רחצה מותר) תוך השארת שולי ביטחון מתעלות זרמי פריצה שכנים."
+            },
+            {
+                "id": 50,
+                "question": "באילו אמצעים על הצוות לנקוט כאשר מחליטים לסגור קטע מסוכן בחוף (למשל, בעקבות היווצרות בור חזק במיוחד) במהלך משמרת פעילה?",
+                "options": [
+                    "לצבוע את המים בצבע מאכל צהוב שיתריע אזרחים.",
+                    "רק לצעוק למתרחצים במים לצאת משם, ללא סימון פיזי.",
+                    "ביצוע אזהרה במערכת הכריזה, פינוי המתרחצים במים מהאזור לשטח בטוח (לעיתים בסיוע מציל מים), וסימון המקום המסוכן בחוף באמצעות הצבת דגלים שחורים, שילוט אזהרה מתאים, גידור ארעי (חבלים/צינורות) ואף העמדת שומר או פקח.",
+                    "כתיבת הודעה בדף הפייסבוק של העירייה והמתנה ליום המחרת."
+                ],
+                "correctIndex": 2,
+                "explanation": "פעולת סגירה מחייבת 'אקטיביות הרמטית': התרעה נשמעת, פינוי אנושי פיזי מהמים, ותיחום ויזואלי ברור (דגלים, שלטים, גדרות) שאינו משאיר מקום לטעות עבור ציבור המתרחצים."
+            },
+            {
+                "id": 51,
+                "question": "כיצד מתבצע עיסוי לב לפעוטות וילדים על פי פרוטוקול ההחייאה שמיישם מציל?",
+                "options": [
+                    "בעזרת שתי אצבעות בלבד במרכז הבטן.",
+                    "בעזרת שתי כפות ידיים שלובות כמו באדם מבוגר.",
+                    "בעזרת יד אחת המונחת על עצם בית החזה.",
+                    "עיסוי לב לילדים מתבצע על גבו של הילד ולא בחזה."
+                ],
+                "correctIndex": 2,
+                "explanation": "תורת ההצלה מנחה כי עיסוי לב לילד יבוצע בעזרת יד אחת המונחת על עצם בית החזה, בשונה ממבוגר (שתי ידיים) או תינוק קטן."
+            },
+            {
+                "id": 52,
+                "question": "כיצד משפיעה רמת הקרבה הגאוגרפית לים התיכון על מזג האוויר בקו החוף לעומת פנים הארץ?",
+                "options": [
+                    "אין שום השפעה על משקעים, אלא רק על עוצמת הרוח.",
+                    "ככל שמתרחקים מהים, כמות המשקעים והלחות עולה משמעותית.",
+                    "ככל שמתרחקים מהים, כמות המשקעים והלחות פוחתת, ומשרע הטמפרטורות (הפער בין יום ללילה) עולה.",
+                    "הקרבה לים מייבשת את האוויר ומונעת ירידת גשמים לחלוטין ברצועת החוף."
+                ],
+                "correctIndex": 2,
+                "explanation": "הים משמש כגוף ממתן חום. באזורי חוף הלחות והמשקעים גבוהים יותר, ומשרע הטמפרטורה מתון יחסית לאזורי פנימיים ורחוקים יותר מהים."
+            },
+            {
+                "id": 53,
+                "question": "במידה וטובע נקלע ל'זרם דרומי' (וקטור זרימה מקביל לחוף), לאן באופן טבעי ייסחף הטובע?",
+                "options": [
+                    "מזרחה לכיוון החוף.",
+                    "הטובע ייסחף לכיוון צפון.",
+                    "הטובע יישאר במקומו עקב כוחות סותרים.",
+                    "הטובע ייסחף לכיוון דרום."
+                ],
+                "correctIndex": 3,
+                "explanation": "גוף הצף בתוך זרם נע יחד איתו בכיוון הזרימה. לפיכך, זרם דרומי יסחף את הטובע במורד הזרם, כלומר דרומה."
+            },
+            {
+                "id": 54,
+                "question": "בהחייאת תינוק (מתחת לגיל שנה), מהו קצב ההנשמה התקין שעל המציל לספק בדקה?",
+                "options": [
+                    "5 עד 10 הנשמות בדקה.",
+                    "20 עד 40 הנשמות בדקה.",
+                    "60 עד 80 הנשמות בדקה.",
+                    "הנשמה אחת בכל דקה שלמה בלבד."
+                ],
+                "correctIndex": 1,
+                "explanation": "קצב חילוף החומרים בתינוקות מהיר יותר, ועל פי פרוטוקולי ההחייאה בתורת ההצלה, יש לספק בין 20 ל-40 הנשמות בדקה לתינוק."
+            },
+            {
+                "id": 55,
+                "question": "מציל בעמדת התצפית מבחין בבת אחת בשלושה טובעים שנקלעו לתוך זרם פריצה. מהי הפעולה הראשונה והמיידית שעליו לבצע?",
+                "options": [
+                    "לזנק מיד למים עם גלגל בודד ולשחות אליהם.",
+                    "לזרוק למים שלושה גלגלים מהסוכה ולהמתין שיגיעו אליהם.",
+                    "להשתמש במערכת הכריזה (רמקול) כדי להכווין אותם להתנהגות נכונה ולנווט אותם למקום מבטחים טרם זינוק או במקביל לירידת מציל.",
+                    "לסגור את הסוכה ולרוץ להזעיק סיוע מהתחנה השכנה."
+                ],
+                "correctIndex": 2,
+                "explanation": "באירוע מרובה נפגעים, ניהול אירוע נכון דורש קודם כל שליטה בקהל. הכוונה קולית מדויקת במערכת הכריזה יכולה למנוע פאניקה ולסייע למתרחצים להיחלץ או לצוף נכון."
+            },
+            {
+                "id": 56,
+                "question": "מהו תפקידם של הדגלים האדומים לעומת הדגלים השחורים המוצבים פיזית על חולות החוף עצמו?",
+                "options": [
+                    "דגלים אדומים מסמנים חניה מותרת, ושחורים אוסרים על חניה.",
+                    "דגלים אדומים מוצבים ליצירת וסימון גבולות שטח הרחצה המותר, ואילו הדגלים השחורים מוצבים לאורך החוף לסימון סכנות (כמו תעלות) ולתיחום המקומות האסורים.",
+                    "דגלים אדומים מוצבים רק בים המלח, ודגלים שחורים בכנרת.",
+                    "שני סוגי הדגלים משמשים לאותה מטרה ורק נבדלים בצבעם האסתטי."
+                ],
+                "correctIndex": 1,
+                "explanation": "בסימון הפיזי של קו המים, אדום מגדר את ה'גבעה' והאזור הבטוח (תחום הרחצה), ואילו שחור מזהיר ומגדר בורות, זרמים ואזורים אסורים לכניסה."
+            },
+            {
+                "id": 57,
+                "question": "על פי הסיווג המקצועי בתורת ההצלה, אילו גלים נחשבים לגלים העוצמתיים, החזקים והמסוכנים ביותר למתרחץ?",
+                "options": [
+                    "גלים נשפכים הנשברים בהדרגה.",
+                    "גלי 'ברבורים' הנשברים במים העמוקים.",
+                    "גלים קשתיים (גלי צינור/קורסים) הנשברים בבת אחת בכמות מים עצומה עקב פגיעה בזרם נגדי.",
+                    "גלי גאות ושפל טבעיים."
+                ],
+                "correctIndex": 2,
+                "explanation": "הגל הקשתי (צינור) מכיל מסת מים גדולה שמתנפצת בבת אחת ויוצרת ערבול קיצוני המסוגל להטיח מתרחצים לקרקעית הים בכוח רב."
+            },
+            {
+                "id": 58,
+                "question": "כאשר מציל (או שחיין) מנסה לחצות ים גבה-גלים בדרכו לעומק (למשל לצורך חילוץ), מהי הדרך המהירה והיעילה ביותר לחצות קו משברים זה?",
+                "options": [
+                    "לשחות על הגב תוך כדי עצימת עיניים.",
+                    "לשחות ישירות מעל קצף הגל הלבן בכל פעם שהוא מגיע.",
+                    "להיכנס לאחד מ'הבורות' (שהוא תחילתו של זרם נסוג/פריצה) שמושך כלפי חוץ, ולצלול מתחת לגלים הנשברים באזור זה.",
+                    "להמתין על החוף לשפל מוחלט של הים."
+                ],
+                "correctIndex": 2,
+                "explanation": "ניצול הדינמיקה של הים: שחייה בתוך התעלה נעזרת בזרם הנסוג שלוקח את השחיין לעומק, וצלילה מתחת לגלים מונעת את דחיפתו חזרה לחוף על ידי אנרגיית הגל."
+            },
+            {
+                "id": 59,
+                "question": "מנשבת רוח דרומית-מערבית חזקה בים התיכון. מה תהיה התוצאה הישירה והמיידית על מצב הים?",
+                "options": [
+                    "הים יהפוך לשקט, שטוח (פלטה) וצלול לחלוטין.",
+                    "תחול ירידה חדה במפלס המים עד למצב שפל קיצוני.",
+                    "הים יהפוך גלי וסוער מאוד, ייווצרו זרמי פריצה / זרמים נסוגים משמעותיים ותישקף סכנת טביעה ממשית.",
+                    "יתפתח ערפל עבה שיכסה את כל קו החוף."
+                ],
+                "correctIndex": 2,
+                "explanation": "רוח דרום-מערבית היא הרוח הבונה העיקרית למשברי הים התיכון בקיץ, המעצימה את הגלים ומאיצה את יצירת זרמי החזר (זרמי פריצה) המסוכנים לרוחצים."
+            },
+            {
+                "id": 60,
+                "question": "כאשר המציל בוחר את אזור ה'גבעה' לשם הכרזה עליו כ'שטח רחצה', מהו עומק המים המאפיין אזור זה?",
+                "options": [
+                    "מים עמוקים מאוד שאינם מאפשרים עמידה.",
+                    "מים בעומק תעלת זרם הפריצה.",
+                    "מים רדודים, בהם הגלים נשברים בקו ישר לאורך התחום.",
+                    "עומק המים אינו רלוונטי לבחירת אזור רחצה."
+                ],
+                "correctIndex": 2,
+                "explanation": "ה'גבעה' מתאפיינת בהצטברות של חול (מים רדודים). המים הרדודים הללו מבטיחים בטיחות בעמידה וגורמים לגלים להישבר בצורה אחידה המפזרת את אנרגיית הגל באופן שווה."
+            },
+            {
+                "id": 61,
+                "question": "מהו הגורם העיקרי והמרכזי בטבע המייצר את הגלים המגיעים לחופי הרחצה?",
+                "options": [
+                    "כוח המשיכה של הירח.",
+                    "נשיבת הרוח המעבירה אנרגיה לפני המים.",
+                    "תנועת אוניות מנוע בלב ים.",
+                    "רעידות אדמה קבועות בקרקעית הים."
+                ],
+                "correctIndex": 1,
+                "explanation": "הרוח יוצרת חיכוך עם פני המים, וחיכוך זה מעביר את האנרגיה הקינטית למים ובכך מייצר את תנועת החלקיקים המעגלית שאנו מזהים כגל."
+            },
+            {
+                "id": 62,
+                "question": "מהו תפקידה המוגדר של ה'אלונקה' כחלק מציוד ההצלה בתחנת המציל על פי ההנחיות?",
+                "options": [
+                    "לשמש כמיטת מנוחה למצילים בשעת ההפסקה.",
+                    "לשמש כאמצעי חילוץ במים עמוקים כתחליף לסירה.",
+                    "בשעת חירום, לשמש להובלת פצוע, חולה או טובע מאזור החוף או קו המים אל עבר חדר העזרה הראשונה או אמבולנס הפינוי.",
+                    "לנשיאת ציוד כבד לטובת בניית התחנה בבוקר."
+                ],
+                "correctIndex": 2,
+                "explanation": "אלונקה היא ציוד עזרה ראשונה טקטי שנועד לניוד בטוח של מטופל מהחול (שאינו נגיש לאמבולנס רגיל) לנקודת טיפול או רכב פינוי."
+            },
+            {
+                "id": 63,
+                "question": "במונחים מקצועיים של תורת ההצלה, לכמה גלים מתייחס המושג 'התקפה' (סט גלים)?",
+                "options": [
+                    "גל ענק אחד בלבד.",
+                    "סדרה קבועה של עשרים גלים ברצף.",
+                    "סדרה של כ-6 עד 7 גלים המגיעים יחד בזה אחר זה.",
+                    "גלים רצופים ללא כל הפסקה במשך שעה."
+                ],
+                "correctIndex": 2,
+                "explanation": "התקפת גלים (Set) מורכבת מקיבוץ של מספר גלים (לרוב 6-7) המכילים אנרגיה גבוהה, ולאחריהם לרוב מופיע 'שתיל' (הפוגה)."
+            },
+            {
+                "id": 64,
+                "question": "גובהם, עוצמתם וחוזקם של גלי הים אינם קבועים. מאיזה מהפרמטרים הבאים הם מושפעים בעיקר?",
+                "options": [
+                    "מספר המתרחצים בים בלבד.",
+                    "עוצמת הרוח, כיוון נשיבתה, משך הזמן שהיא נושבת על פני המים, וטופוגרפיית קרקעית הים (שרטון/מדרון).",
+                    "כמות המלחים המומסים בים.",
+                    "שלבי מחזור הירח בלבד ללא תלות באקלים."
+                ],
+                "correctIndex": 1,
+                "explanation": "האנרגיה המועברת למים תלויה בחוזק הרוח, במרחק שהיא עוברת (Fetch), ובמשך הזמן שהיא פועלת, כאשר הקרקעית מכתיבה את אופן התנפצות הגל על החוף."
+            },
+            {
+                "id": 65,
+                "question": "תופעת ה'סערה הצפונית' בים התיכון היא תוצר של:",
+                "options": [
+                    "רעידות טקטוניות צפונית לקפריסין.",
+                    "שפל קיצוני בים האדום שמשפיע על הים התיכון.",
+                    "רוחות צפוניות חזקות מאוד הדוחפות מסות מים ומייצרות גלים קצרים ואגרסיביים השוטפים וסוחפים את הקהל דרומה ולתעלות.",
+                    "מפגש בין רוח מזרחית לערפל ימי."
+                ],
+                "correctIndex": 2,
+                "explanation": "רוח צפונית חזקה מחוללת סערה בכיוון הזרימה שלה, מה שגורם להופעת זרמי סחף מהירים לאורך החוף לכיוון דרום."
+            },
+            {
+                "id": 66,
+                "question": "מבחינה חוקית וגיאוגרפית, כיצד מסומן ומוגדר 'מקום רחצה מוכרז' ברשומות משרד הפנים (כגון בתוספות לצו הרחצה)?",
+                "options": [
+                    "על פי שמות המסעדות או המלונות הנמצאים בחוף בלבד.",
+                    "על ידי סימון נקודות מפגש של קואורדינטות רוחב (נ.צ) עם קו החוף, ואלו נרשמות כחוק בספר החוקים והתקנות.",
+                    "על ידי ציור קו צבעוני על החול שמשתנה כל יום.",
+                    "מוגדר בטווח של 100 מטר מהסוכה הראשונה שנבנתה בעיר היסטורית."
+                ],
+                "correctIndex": 1,
+                "explanation": "רשומות החוק המגדירות חופים (התוספת השנייה לצו למשל) עושות שימוש מובהק ברשת קואורדינטות ארצית מדויקת כדי למנוע עמימות גבולות שיפוט בים."
+            },
+            {
+                "id": 67,
+                "question": "כאשר תנאי הים מחמירים, הגלים חזקים וזרמי הפריצה מסוכנים (אך לא במידה המצדיקה סגירה מוחלטת), אילו אמצעים מבצעיים ינקוט המציל כדי לשלוט בבטיחות המתרחצים?",
+                "options": [
+                    "יחלק גלגלי הצלה לכל מתרחץ בכניסה לחוף.",
+                    "יגביל אקטיבית את עומק הרחצה המותר למתרחצים במים (למשל עד קו המותניים), ועשוי אף להציב מגדל הצלה/תצפית נייד בסמוך לקו המים להשגחה צמודה.",
+                    "יכבה את מערכת הכריזה כדי לא לעורר בהלה בקרב הציבור."
+                ],
+                "correctIndex": 1,
+                "explanation": "כאשר הים גלי ומסוכן, המציל מצמצם את גזרת הרחצה ואת העומק המותר (מותניים) כדי לשמור על שליטה ומוכנות לחילוץ מהיר."
+            },
+            {
+                "id": 68,
+                "question": "מהו תפקידו המרכזי של 'מגיש העזרה הראשונה' בתחנת ההצלה על פי צו הסדרת מקומות רחצה?",
+                "options": [
+                    "לשמש כמציל נוסף במים בזמן עומס.",
+                    "לפקח על ניקיון החול מסביב לסוכה.",
+                    "לתת טיפול עזרה ראשונה למתרחצים בתחנת העזרה הראשונה, ולבצע פעולות החייאה בתיאום עם המצילים.",
+                    "לגבות תשלום עבור שימוש בציוד ההצלה."
+                ],
+                "correctIndex": 2,
+                "explanation": "הצו מגדיר תפקיד ייעודי למתן מענה רפואי ראשוני (חבישות, חמצן, החייאה) בתחנה, כדי לאפשר למצילים להמשיך בתצפית ובחילוץ."
+            },
+            {
+                "id": 69,
+                "question": "על פי תורת ההצלה, מהו הפעולה הראשונה שיש לבצע בטובע מחוסר הכרה מיד לאחר הוצאתו מהמים אל החול?",
+                "options": [
+                    "לתת לו לשתות מים מתוקים.",
+                    "לבדוק הכרה (קריאה בשמו, צביטה בשריר הטרפז) ולבדוק נשימה ודופק.",
+                    "להתחיל לעשות עיסוי חזה מבלי לבדוק כלום.",
+                    "להרים לו את הרגליים למשך 10 דקות."
+                ],
+                "correctIndex": 1,
+                "explanation": "אלגוריתם ההחייאה מתחיל תמיד בהערכת מצב: בדיקת הכרה וסימני חיים (נשימה/דופק) כדי להחליט על המשך הטיפול."
+            },
+            {
+                "id": 70,
+                "question": "כיצד על המציל לנהוג כאשר הוא מזהה אדם הנמצא במצוקה בים והים סוער מאוד?",
+                "options": [
+                    "לחכות שהים יירגע ורק אז לצאת.",
+                    "לצאת לחילוץ עם הציוד המתאים ביותר (חסקה או גלגל) תוך שימוש בתזמון נכון של הגלים ('שתיל').",
+                    "לצעוק לו מהחוף שישחה חזק יותר.",
+                    "להזעיק מסוק ולחכות על החוף."
+                ],
+                "correctIndex": 1,
+                "explanation": "מציל מחויב לחלץ, אך עליו לעשות זאת במקצועיות – בחירת הכלי הנכון (חסקה תמיד עדיפה בים סוער) ותזמון הפריצה לים בחלון הזמן השקט."
+            },
+            {
+                "id": 71,
+                "question": "באיזה מקרה על המציל להניף דגל אדום בתחנת ההצלה?",
+                "options": [
+                    "כאשר הים שקט ורגוע לחלוטין והרחצה מותרת ללא הגבלה.",
+                    "כאשר הים גלי ומסוכן באופן חלקי, והרחצה מותרת אך מחייבת זהירות רבה.",
+                    "כאשר הים סוער מאוד והרחצה אסורה בהחלט.",
+                    "כאשר יש זיהום שמן בים."
+                ],
+                "correctIndex": 1,
+                "explanation": "דגל אדום מסמן 'ים גלי ומסוכן לרחצה'. הוא מאפשר רחצה אך מתריע על סכנה ודורש השגחה מוגברת מצד המצילים והמתרחצים."
+            },
+            {
+                "id": 72,
+                "question": "מהו המרחק המינימלי משובר גלים או מסלעים שבו מותר לקבוע 'גבול מקום רחצה מוכרז'?",
+                "options": [
+                    "5 מטרים.",
+                    "15 מטרים.",
+                    "50 מטרים.",
+                    "100 מטרים."
+                ],
+                "correctIndex": 2,
+                "explanation": "החוק דורש מרחק ביטחון מינימלי של 50 מטרים ממכשולים פיזיים (שוברים, סלעים) כדי למנוע היסחפות של מתרחצים אל הסלעים בגלל זרמים נקודתיים."
+            },
+            {
+                "id": 73,
+                "question": "כיצד מוגדר 'מציל אחראי' על פי צו הסדרת מקומות רחצה?",
+                "options": [
+                    "מציל שעבר קורס עזרה ראשונה בלבד.",
+                    "מציל בעל תעודת מציל בתוקף שמונה על ידי הרשות המקומית לנהל את תחנת ההצלה.",
+                    "כל אדם שיודע לשחות טוב ונמצא בתחנה.",
+                    "מציל שסיים את העונה בהצטיינות."
+                ],
+                "correctIndex": 1,
+                "explanation": "מציל אחראי הוא דרגה פיקודית הדורשת ניסיון מוכח ומינוי רשמי, והוא הנושא באחריות המקצועית והבטיחותית לניהול הגזרה והצוות."
+            },
+            {
+                "id": 74,
+                "question": "מהו השימוש הנכון במערכת הכריזה (רמקול) של תחנת ההצלה?",
+                "options": [
+                    "להשמיע מוזיקה לכל המתרחצים בחוף.",
+                    "להעביר הודעות פרסומיות של העירייה.",
+                    "לתת הוראות בטיחות והזהרה למתרחצים במים ובחוף, ולנהל אירועי חירום.",
+                    "לדבר עם חברים בתחנות הצלה שכנות."
+                ],
+                "correctIndex": 2,
+                "explanation": "מערכת הכריזה היא כלי עבודה מבצעי שנועד להנחות את הציבור, להזהיר מפני סכנות מידיות ולנהל אירועים כמו איתור ילדים אובדים או פינוי מהים."
+            },
+            {
+                "id": 75,
+                "question": "מה נדרש מציל לעשות במידה והוא מבחין בכלי שיט (סירה או אופנוע ים) הנכנס לתחום הרחצה המוכרז?",
+                "options": [
+                    "להתעלם אם הכלי שיט אינו קרוב למתרחצים.",
+                    "להורות לכלי השיט לצאת מיד מהתחום המוכרז באמצעות מערכת הכריזה ולדווח לפקחים במידת הצורך.",
+                    "לשחות אליו ולנסות לעלות עליו.",
+                    "לזרוק עליו גלגל הצלה."
+                ],
+                "correctIndex": 1,
+                "explanation": "כניסת כלי שיט לשטח המוכרז היא עבירה בטיחותית חמורה. המציל מחויב להוציא את הכלי מיד כדי למנוע פגיעה במתרחצים."
+            },
+            {
+                "id": 76,
+                "question": "על פי החוק, כמה מצילים חייבים להיות בתחנת הצלה בים התיכון בכל רגע נתון במהלך שעות הרחצה?",
+                "options": [
+                    "מציל אחד.",
+                    "שני מצילים.",
+                    "שלושה מצילים.",
+                    "חמישה מצילים."
+                ],
+                "correctIndex": 2,
+                "explanation": "התקן הסטטוטורי לים התיכון מחייב שלושה מצילים לפחות בתחנה כדי להבטיח תצפית רציפה, יכולת חילוץ וגיבוי בחוף."
+            },
+            {
+                "id": 77,
+                "question": "מהו 'גלגל הצלה' וכיצד הוא משמש את המציל בחילוץ?",
+                "options": [
+                    "צעצוע מתנפח לילדים.",
+                    "אמצעי ציפה קשיח (או חצי קשיח) בצורת טבעת, המחובר לחבל, ונועד להגשה לטובע כדי לספק לו ציפה מידית וגרירה לחוף.",
+                    "חלק מגלגלי הסירה שמשמשים להורדתה למים.",
+                    "מצוף גדול המסמן את סוף האזור המותר לרחצה."
+                ],
+                "correctIndex": 1,
+                "explanation": "גלגל ההצלה הוא ציוד חובה בסיסי המיועד לחילוץ קרוב יחסית או להגשה מהסוכה/קו המים, המעניק לטובע ביטחון וציפה."
+            },
+            {
+                "id": 78,
+                "question": "במהלך החייאה (C.P.R) על ידי שני מטפלים במבוגר, מהו היחס הנכון בין עיסויי חזה להנשמות?",
+                "options": [
+                    "15 עיסויים ו-2 הנשמות.",
+                    "30 עיסויים ו-2 הנשמות.",
+                    "5 עיסויים והנשמה אחת.",
+                    "עיסויים רצופים ללא הנשמה בכלל."
+                ],
+                "correctIndex": 1,
+                "explanation": "על פי הנחיות החייאה עדכניות (AHA/ERC), היחס במבוגר הוא 30 עיסויים לכל 2 הנשמות, גם כאשר יש שני מטפלים."
+            },
+            {
+                "id": 79,
+                "question": "מהי החשיבות של 'בדיקת ציוד' יומית בתחנת ההצלה?",
+                "options": [
+                    "כדי לוודא שהציוד נקי ומבריק.",
+                    "כדי למנוע מהמצילים להשתעמם בבוקר.",
+                    "להבטיח שכל אמצעי ההצלה והעזרה הראשונה תקינים ומוכנים לשימוש מידי באירוע חירום.",
+                    "אין צורך בבדיקה יומית, מספיק פעם בעונה."
+                ],
+                "correctIndex": 2,
+                "explanation": "מוכנות מבצעית היא קריטית. בדיקת תקינות הסירה, המשוטים, הגלגלים, החמצן והדפיברילטור בכל בוקר מצילה חיים בחירום."
+            },
+            {
+                "id": 80,
+                "question": "כיצד אמור המציל לזהות 'בור' מתחת למים לפני שהוא מחליט היכן למקם את הדגלים?",
+                "options": [
+                    "לפי מקום שבו דגים המון דייגים.",
+                    "לפי היעדר שבירת גלים באותה נקודה וצבע מים כהה יותר לעומת הסביבה.",
+                    "לפי מקום שבו יש המון קצף לבן עומד.",
+                    "הוא לא יכול לזהות בור ללא כניסה פיזית למים."
+                ],
+                "correctIndex": 1,
+                "explanation": "בור הוא אזור עמוק יותר. הגלים גולשים מעליו מבלי להישבר (כי המים עמוקים) והצבע הכהה מעיד על עומק המים בהשוואה לשרטון ('גבעה') הסמוך."
+            },
+            {
+                "id": 81,
+                "question": "מתרחץ נקלע ל'שיבולת' (מערבולת אנכית מסוכנת במים). מהי טכניקת ההיחלצות המומלצת עבורו?",
+                "options": [
+                    "שחייה במלוא הכוח נגד כיוון הסיבוב ישירות למעלה.",
+                    "לנסות לצעוק למציל תוך שאיפת מים לריאות.",
+                    "לצוף על המים בסבלנות עד שהזרם הסיבובי פולט אותו מחוץ למעגל, או לבצע צלילה לעומק ושבירה בשחייה הצידה כדי לצאת מכוח היניקה.",
+                    "לחפש דג כדי להיאחז בו."
+                ],
+                "correctIndex": 2,
+                "explanation": "מערבולת יוצרת כוח יניקה נקודתי ולרוב פולטת את המים בשוליה. מאבק נגדה יוביל לאפיסת כוחות; צלילה מטה והצידה (או ציפה סבלנית) משחררת מכוח הליבה."
+            },
+            {
+                "id": 82,
+                "question": "במהלך סריקת הבוקר לשם 'קביעת שטח הרחצה המותר', איזה תא שטח במים יסמן המציל בדגלים האדומים?",
+                "options": [
+                    "את הערוץ העמוק ביותר כדי לאפשר רחצה נעימה לשחיינים מקצועיים.",
+                    "מקום בו קיימת 'גבעה' (שרטון/רדוד), הגלים נשברים בקו ישר לאורך רחב, הקצף אחיד, ותוך השארת מרווחי ביטחון ניכרים מזרמי הפריצה והבורות שבצדדים.",
+                    "את שובר הגלים בלבד.",
+                    "המציל תמיד מציב את הדגלים בדיוק באותו מרחק כמו ביום אתמול ללא קשר לים."
+                ],
+                "correctIndex": 1,
+                "explanation": "דינמיקת הקרקעית משתנה, ולכן המציל סורק בכל בוקר את הטופוגרפיה, מאתר את הגבעה הבטוחה ומגדר אותה אדום, בעודו מרחיק את הקהל מהבורות שבשוליים."
+            },
+            {
+                "id": 83,
+                "question": "באילו מצבים אופייניים עשויה תחנת ההצלה או מנהל החוף לקבל החלטה על הפעלת 'מגדל נייד' או עמדה קדמית בנוסף לסוכה הראשית?",
+                "options": [
+                    "כאשר הסוכה הראשית נצבעת מחדש.",
+                    "בימי חול ריקים כשיש רק מציל אחד במשמרת.",
+                    "כאשר יש ריבוי חריג של מתרחצים (שבתות, חגים, ימים מיוחדים, קייטנות גדולות) על מנת לתגבר תצפית קרובה למים ולפצל את כוח הפיקוח לאורך רצועה עמוסה.",
+                    "כשיש ערפל מוחלט שאף מגדל לא יכול לפתור."
+                ],
+                "correctIndex": 2,
+                "explanation": "מגדל נייד מאפשר פריסת כוח וקרבה אסטרטגית לקו המים להשגחה טובה יותר כשהחול והמים צפופים באדם (תגבור זווית וקו ראייה)."
+            },
+            {
+                "id": 84,
+                "question": "כיצד על מציל לגשת עם חסקה כדי להציל טובע שנפל בפתאומיות ממדרגת קרקעית (גבעה) לעומק במרחק של כ-150 מטרים מהחוף, כשהים הוא ים גלי?",
+                "options": [
+                    "לחתור כשחרטום הסירה פונה הצידה כדי לחמוק מהגלים ואז לאסוף אותו תוך כדי שבירת גל.",
+                    "לזרוק את החסקה ולשחות אליו עם גלגל אישי.",
+                    "לחתור מול הגלים (חרטום ניצב לגל), להמתין למרווח השקט (שתיל) כשמתקרבים אליו, להעלות אותו לסירה, לעבור את הגלים לעומק, ושם לתכנן יציאה בטוחה לחוף.",
+                    "לגשת אליו רק עם סירת מנוע ממשטרת החופים."
+                ],
+                "correctIndex": 2,
+                "explanation": "חציית משברים נעשית עם חרטום ישר אל הגל למניעת התהפכות (Broaching). איסוף נעשה בזמן שקט, והתארגנות לעזרה ראשונה או חזרה בטוחה מבוצעת באזור העמוק נטול המשברים."
+            },
+            {
+                "id": 85,
+                "question": "במידה ובמהלך שעות היום מזוהה התפתחות פתאומית של זרם פריצה או בור מסוכן בתוך אזור שהיה עד כה מותר לרחצה. אילו פעולות חובה יבצע הצוות?",
+                "options": [
+                    "הצוות ימתין לסוף היום לסימון מחדש של החוף.",
+                    "כריזה לקהל להתרחק, פינוי פיזי של המתרחצים מהמים באותו אזור, סימון מיידי של המקום המסוכן בדגלים שחורים, גידור ארעי ושילוט, ולעיתים הצבת שומר.",
+                    "דיווח למשרד הפנים והמתנה לתגובה תוך 48 שעות.",
+                    "פיזור צבע במים כדי שהמתרחצים יראו היכן הבור."
+                ],
+                "correctIndex": 1,
+                "explanation": "היווצרות בור במרכז גבעה דורשת שינוי מיידי בסטטוס החוף: פינוי קהל מהמים מנקודת הסכנה והצבת שילוט מגדר מובהק (שחור) כדי למנוע כניסות חדשות."
+            },
+            {
+                "id": 86,
+                "question": "גישה מהירה לציוד ההצלה, ובעיקר לסירה, היא קריטית. כיצד יש לשמור על 'גישה חופשית' לסירת ההצלה (החסקה) המוצבת על קו המים לבל יישבו עליה נופשים?",
+                "options": [
+                    "המציל יניח אותה בתוך מכולה נעולה בקו המים.",
+                    "יש להציב את הסירה על חצובות ('חמורים') להבלטתה, לגדר ארעית סביבה או לתחום בחבל/שלטים, להשתמש בכריזה ולדרוש מהפקחים להרחיק את הקהל מישיבה בצמוד אליה.",
+                    "להרטיב אותה כל הזמן במים קפואים כדי שיהיה לא נעים לשבת עליה.",
+                    "סירת הצלה חייבת להיות בים כל היום ולא על החוף."
+                ],
+                "correctIndex": 1,
+                "explanation": "החסקה צריכה להיות במצב זינוק (כוננות). שימוש בחצובות וגידור מונע ממתרחצים להתנחל עליה או סביבה כצל או כספסל."
+            },
+            {
+                "id": 87,
+                "question": "מציל חוזר לחוף עם חסקה (שעליה ניצול) על גבי גל, ומזהה כי הסירה גולשת במהירות רבה ישירות לעבר קהל מתרחצים באזור הרדוד. כיצד ימנע את הפגיעה בהם?",
+                "options": [
+                    "יקפוץ למים ויעזוב את הסירה להמשך תנועה לבד.",
+                    "יצעק לקהל במערכת הכריזה של התחנה.",
+                    "המציל יבצע בלימת חירום: הוא יירד למים בחלק האחורי של הסירה (בירכתיים) ויתפוס אותם, כך שמשקל גופו, הנגרר בקרקעית או נתקע בחול, ישמש כעוגן פיזי שיבלום את הסירה.",
+                    "יסובב את הסירה על צידה כדי להטביע אותה לחלוטין."
+                ],
+                "correctIndex": 2,
+                "explanation": "החסקה היא כלי במשקל רב המסוגל לרסק מתרחצים. הירידה לאזור הירכתיים מאפשרת 'עגינה רטובה' בגוף המציל, העוצרת מידית את הדחיפה של הגל."
+            },
+            {
+                "id": 88,
+                "question": "תחנת הצלה מארחת קייטנה של 250 ילדים לרחצה. מבין האמצעים הנדרשים לפיקוח על רחצה בטוחה בקהל גדול כזה, איזו פעולה ארגונית חובה יש לבצע בעת הכניסה למים?",
+                "options": [
+                    "להכניס את כל ה-250 בבת אחת כדי שיעייפו זה את זה ולא ירחיקו שחות.",
+                    "לחלק אותם לקבוצות קטנות (מקסימום 25 ילדים בכל קבוצה תחת מדריך), לגדר שטח מיועד بحבל/מוטות, ולאפשר שהות קצרה ומבוקרת של 10-15 דקות במים בהשגחה כפולה.",
+                    "לחלק לכל ילד משרוקית כדי שיעזור באיתור טובעים.",
+                    "להעביר אותם לחוף לא מוכרז כדי שלא יפריעו לשאר הציבור."
+                ],
+                "correctIndex": 1,
+                "explanation": "פיזור ושליטה במוטות הם עקרונות ברזל בעבודה עם קייטנות. הגבלת זמן וחלוקה לקפסולות קטנות מאפשרת קשר עין ומניעת 'טביעות דוממות'."
+            },
+            {
+                "id": 89,
+                "question": "מבחינה מרחבית, מהו 'שטח האחריות' הסטנדרטי של מציל בתחנת ההצלה בודדת המאוישת תקנית בחוף רחצה מוכרז בים התיכון?",
+                "options": [
+                    "רצועת חוף באורך 500 מטרים ושחייה עד האופק.",
+                    "התחום נקבע באורך של עד 150 מטר (75 מטר לכל צד של התחנה, ניתן להארכה עד 225 מ' באישור), ולעומק הים פנימה עד 300 מטר (ובמקרים מסוימים ההשגחה והפיקוח חלים עד מרחק זה).",
+                    "רדיוס של 10 מטרים מהסוכה בלבד.",
+                    "שטח הרחצה הוא תמיד ללא הגבלת אורך כל עוד יש גבול עירוני."
+                ],
+                "correctIndex": 1,
+                "explanation": "החוק (סעיף 18א לצו) מקצה מפתח של עד 150 מטר לתחנה בודדת על מנת לא להעמיס שדה ראייה מעבר ליכולות השליטה הקוגניטיבית והפיזית של צוות בסירה/שחייה."
+            },
+            {
+                "id": 90,
+                "question": "מצילי הים התיכון משתמשים בז'רגון במושג 'ברבורים'. לאיזו תופעת גלים הם מתכוונים?",
+                "options": [
+                    "גלים שנשברים באזור המים הרדודים מאוד שבהם ניתן ללכת.",
+                    "קבוצת שחיינים השוחים לאט בסגנון חזה.",
+                    "גלים קצרים (גלי רוח מקומיים) הנשברים כבר במים עמוקים, ויוצרים אשליה של 'ים לבן' עמוס בנקודות קצף הפזורות על פני המים.",
+                    "גלי ענק (צונאמי) המגיעים ללא התרעה."
+                ],
+                "correctIndex": 2,
+                "explanation": "ברבורים (Whitecaps) הם תוצר של רוח חזקה המפרקת את ראש הגל המקומי עוד לפני הגעתו לרדודים, מה שמייצר תמונת ים סוער ולבן קצף בכל האופק."
+            },
+            {
+                "id": 91,
+                "question": "איזה שילוט הנחיות קובע הצו כי יש לתלות בסמוך למדרגות העלייה לחצר סוכת המציל?",
+                "options": [
+                    "מחירון הכיסאות ושמשיות החוף.",
+                    "הוראות שחייה בסגנון חזה לאוכלוסייה מבוגרת.",
+                    "שלט המציין 'העלייה לתחנת ההצלה למורשים בלבד' וכן שילוט בדבר 'משחקי כדור וספורט אסורים'.",
+                    "שלט 'דרוש מציל'."
+                ],
+                "correctIndex": 2,
+                "explanation": "מרחב התחנה הוא שטח סטרילי מבצעי. עליית לא-מורשים מטרידה את תשומת לב התצפית, ומשחקי כדור בסמוך לסוכה פוגעים בריכוז ויכולים לשבש כוננות."
+            },
+            {
+                "id": 92,
+                "question": "מציל חותר בחסקה אל עבר טובע. בשל רוח חזקה או זרם, החסקה 'פספסה' במעט את הטובע וחלפה על פניו. כיצד עליו לגשת אליו שוב באופן מיטבי?",
+                "options": [
+                    "לנטוש את החסקה ולשחות חזרה אליו.",
+                    "לשוב ולבצע סיבוב מלא של 360 מעלות עם הסירה בעומק ולהגיע שוב מולו.",
+                    "על המציל לחתור לאחור ולדרדר את הסירה ברברס, כך שהחרטום או צידה הקדמי של הסירה ישוב להיות מול הטובע ובטוח לאיסופו.",
+                    "לזרוק לו את משוט החתירה שישמש כגלגל."
+                ],
+                "correctIndex": 2,
+                "explanation": "סיבוב הסירה בתנאי ים קשים עשוי לחשוף את דופנה לגל נשבר (סכנת התהפכות). תנועת דרדור (רברס הידרודינמי של החסקה) מהירה ובטוחה יותר לאיסוף חוזר של הטובע שנשאר בסמוך."
+            },
+            {
+                "id": 93,
+                "question": "טיפלת בטובע על החוף לאחר שנמשך מהמים (למשל טובע שבלע מים). הוא מתאושש, קם, ומבקש לחזור לביתו מיד. מה עליך כמציל להבהיר ולעשות?",
+                "options": [
+                    "לשחרר אותו מיד לביתו כי הוא נושם ולוקח אחריות על עצמו.",
+                    "לתת לו כוס מים מתוקים ולהגיד לו לנוח בשמש.",
+                    "אין לשחרר טובע שעבר אירוע ללא בקרה. יש לדאוג להעבירו להמשך בדיקה של החובש במרפאת החוף או בצוות מד\"א, שהם הגורם הרפואי המוסמך להחליט אם ניתן לשחררו או לפנותו לבית חולים.",
+                    "לקשור אותו באזיקונים לסוכה עד הגעת משטרה."
+                ],
+                "correctIndex": 2,
+                "explanation": "טביעה, גם אם נראית קלה, עלולה לגרור תופעות של 'טביעה מאוחרת/משנית' כגון התפתחות בצקת ריאות או הפרעות קצב. החלטה רפואית על שחרור נתונה לסמכות רפואית בלבד."
+            },
+            {
+                "id": 94,
+                "question": "בעת יציאה של זוג מצילים בסירת ההצלה (חסקה) אל מעבר לגלים לחילוץ טובע, חלוקת התפקידים ברורה. מי משניהם נותן את קצב החתירה (מנהיג הסירה) ומי מבצע היגוי בדרך 'הלוך' אל הטובע?",
+                "options": [
+                    "שניהם חותרים באופן עצמאי ללא מנהיג.",
+                    "המציל האחורי משמש מנהיג בהלוך, והמציל הקדמי שותק ורק מעתיק.",
+                    "בדרך 'הלוך' לטובע - המציל הקדמי (היושב בחרטום) משמש כמנהיג, קובע את כיוון וקצב החתירה, והמציל האחורי מעתיק את פעולותיו.",
+                    "רק המציל הקדמי חותר, והאחורי נח."
+                ],
+                "correctIndex": 2,
+                "explanation": "המציל הקדמי רואה את הים ואת הטובע ללא חסימה, ולכן הופך לנווט והמכתיב קצב. בחזור אל החוף, היוצר מתהפך והמציל בירכתיים הופך להגאי המוביל."
+            },
+            {
+                "id": 95,
+                "question": "נופש ניגש לסוכת המציל, זועם, ומתלונן שגבו ממנו מחיר מופקע על השכרת כיסא נוח ושמשייה בחוף. כיצד אמור המציל לנהוג בסיטואציה זו על פי נוהל שירות וקשרי קהל?",
+                "options": [
+                    "המציל יעזוב את משמרתו ויילך לנזוף בזכיין הכיסאות אישית.",
+                    "המציל יתעלם מן המתרחץ ויתעסק בטלפון הנייד שלו.",
+                    "המציל ייגש אליו בנימוס, ירגיע אותו תוך שמירת קשר עין עם המים, ויפנה אותו בענייניות להמשך טיפול מול בעל הכיסאות (הזכיין) או לפקחי/מנהל החוף, שכן זה אינו בתחום אחריותו המקצועית.",
+                    "המציל רשאי לפצות אותו ולתת לו כסף מקופת התחנה."
+                ],
+                "correctIndex": 2,
+                "explanation": "מציל חייב להתמקד בהצלת חיים, אך עליו לתת שירות עירוני מנומס. הפניית המתלונן לגורם המוניציפלי הנכון (מנהל/פקח/זכיין) היא הפעולה המקצועית היחידה הנדרשת מצידו."
+            },
+            {
+                "id": 96,
+                "question": "מיהי 'הרשות המחוקקת' במדינת ישראל האחראית על חקיקת הבסיס - דהיינו 'חקיקה ראשית' (כמו חוק הסדרת מקומות רחצה)?",
+                "options": [
+                    "בית המשפט העליון.",
+                    "ממשלת ישראל (שרי הממשלה).",
+                    "הכנסת.",
+                    "מועצת הרשות המקומית."
+                ],
+                "correctIndex": 2,
+                "explanation": "במשפט הישראלי, הכנסת היא הריבון והגוף היחיד המוסמך לחוקק 'חקיקה ראשית' מפורשת. שרים (ממשלה) מתקינים חקיקת משנה, ורשויות מקומיות מתקינות חוקי עזר."
+            },
+            {
+                "id": 97,
+                "question": "על פי תורת המשפט ודיני חופים, מהו מעמדו החוקי של 'תקדים משפטי' (פסק דין תקדימי של בית המשפט העליון) בנוגע למקומות רחצה?",
+                "options": [
+                    "זוהי עצה משפטית שניתן להתעלם ממנה.",
+                    "מעמד הפסיקה זהה למעמד של חוק ומחייב את כל הרשויות לפעול לפיו, כל עוד אין חוק מפורש מאוחר יותר של הכנסת הסותר אותה.",
+                    "הוא תקף רק בעיר שבה התרחשה התביעה.",
+                    "הוא מחייב רק את מנהל החוף הספציפי שנתבע."
+                ],
+                "correctIndex": 1,
+                "explanation": "שיטת המשפט המקובל (הנוהגת גם בישראל) הופכת פסקי דין חלוטיים של הערכאה העליונה להלכה מחייבת השווה בכוחה לחוק בהיעדר חקיקה נוגדת."
+            },
+            {
+                "id": 98,
+                "question": "מי הגורם במדינה שמייצר 'חוקי עזר' עבור מקום או חוף הנמצא מחוץ לתחום השיפוט של כל רשות מקומית קיימת?",
+                "options": [
+                    "לא ניתן להתקין חוקי עזר בשטח גלילי כזה.",
+                    "חיל הים הישראלי יחיל חוק צבאי.",
+                    "הממונה על המחוז (במשרד הפנים) רשאי להתקין זאת באישור שר הפנים.",
+                    "ראש העירייה של העיר הסמוכה ביותר."
+                ],
+                "correctIndex": 2,
+                "explanation": "המחוקק פתר את בעיית 'השטחים הגליליים' (חסרי רשות מוניציפלית) בכך שהסמיך את הממונה על המחוז מטעם השלטון המרכזי לתפקד כמעין מועצה אזורית ולהתקין חוקי עזר מקומיים."
+            },
+            {
+                "id": 99,
+                "question": "אחת מן הרוחות הנדירות יותר אך המסוכנות באזור מפרץ אילת (ים סוף) עלולה להתפתח לכדי סערה. לאיזו רוח הכוונה?",
+                "options": [
+                    "רוח מערבית יבשתית קרה.",
+                    "רוח צפונית רגילה.",
+                    "רוח דרומית.",
+                    "רוח מזרחית חמה."
+                ],
+                "correctIndex": 2,
+                "explanation": "רוח צפונית היא שכיחה ומשאירה את מפרץ אילת יחסית שקט עקב מתווה ההרים, בעוד שרוח דרומית (המנשבת לאורך צינור ים סוף מדרום לצפון) מרימה גלים עזים וסערות מול חופי אילת."
+            },
+            {
+                "id": 100,
+                "question": "תופעת ה'ערפל הימי' המופיעה בבקרים של ימי שרב בים התיכון, טומנת בחובה סכנה אקוטית. מה מאפיין את התנהגות הערפל הזה ביחס לחוף?",
+                "options": [
+                    "הוא נוצר על החוף ונע לכיוון קפריסין.",
+                    "הוא סטטי ונעלם בתוך חמש דקות.",
+                    "הוא מוסע מעומק הים (שם מי הים קרים יותר מהאוויר השרבי שמעל) אל עבר קו החוף והיבשה, מוחק את הראות ומחייב סגירה ופינוי מיידי של המים בשל אובדן קשר עין.",
+                    "הוא פוגע אך ורק בשוברי גלים ולא משפיע על הרחצה."
+                ],
+                "correctIndex": 2,
+                "explanation": "ערפל השרב הימי (אדבקציה) נישא מהאזור הימי הפתוח לכיוון היבשה כחומה לבנה העוטפת את החוף. הסתרת המתרחצים מחייבת להוציאם עוד בטרם מסך הערפל מכסה את האזור רדוד."
+            },
+            {
+                "id": 101,
+                "question": "על פי התוספת החמישית לצו מ-2016, מהן המידות המינימליות המאושרות למבנה סוכת ההצלה עצמה (אורך ורוחב)?",
+                "options": [
+                    "1.50 מטרים על 1.50 מטרים.",
+                    "2.25 מטרים על 2.25 מטרים.",
+                    "3.00 מטרים על 3.00 מטרים.",
+                    "אין הגבלה חוקית למידות המבנה."
+                ],
+                "correctIndex": 1,
+                "explanation": "התוספת החמישית לצו מפרטת את מידות החובה לתחנה וקובעת כי גובה המבנה, אורכו ורוחבו לא יפחתו מ-2.25 מטרים.[1]"
+            },
+            {
+                "id": 102,
+                "question": "באיזה גובה מינימלי מעל פני הקרקע חייבת להיות מותקנת רצפת סוכת ההצלה?",
+                "options": [
+                    "1.50 מטרים.",
+                    "2.00 מטרים.",
+                    "2.50 מטרים לפחות.",
+                    "4.00 מטרים."
+                ],
+                "correctIndex": 2,
+                "explanation": "הערכון של התחנה נדרש להיות מגובה של 2.50 מטרים לפחות מעל פני הקרקע על מנת להבטיח תצפית רחבה ונוחה.[1]"
+            },
+            {
+                "id": 103,
+                "question": "מהו הגובה המינימלי הנדרש לגדר המקיפה את תחנת ההצלה (במטרה למנוע כניסת קהל לשטחה)?",
+                "options": [
+                    "0.5 מטר.",
+                    "1.0 מטר.",
+                    "1.5 מטרים.",
+                    "2.0 מטרים."
+                ],
+                "correctIndex": 2,
+                "explanation": "התחנה נדרשת להיות מגודרת בגדר שגובהה לא יפחת מ-1.5 מטרים כדי למנוע את כניסתו של הציבור הרחב לשטח המבצעי ולציוד.[1]"
+            },
+            {
+                "id": 104,
+                "question": "איזו זווית ראייה נדרשת ממרפסת התצפית של סוכת ההצלה על פי החוק?",
+                "options": [
+                    "90 מעלות קדימה בלבד.",
+                    "180 מעלות מצדי התחנה לכיוון הים.",
+                    "360 מעלות סביב התחנה.",
+                    "אין דרישה חוקית לזווית ספציפית."
+                ],
+                "correctIndex": 1,
+                "explanation": "החוק דורש מרפסת תצפית פתוחה לצד הים המאפשרת תצפית טובה ונוחה בזווית ראייה מלאה של 180 מעלות.[1]"
+            },
+            {
+                "id": 105,
+                "question": "מהן המידות התקניות המחייבות של סירת ההצלה (חסקה) הנדרשות על פי התוספת השישית לצו?",
+                "options": [
+                    "אורך 3.0 מטרים, רוחב 1.0 מטר, גובה 10 סנטימטרים.",
+                    "אורך 4.5 מטרים לפחות, רוחב 1.35 מטרים, וגובה 20 סנטימטרים.",
+                    "אורך 5.0 מטרים, רוחב 2.0 מטרים, גובה 30 סנטימטרים.",
+                    "אורך 4.0 מטרים, רוחב 1.50 מטרים, גובה 15 סנטימטרים."
+                ],
+                "correctIndex": 1,
+                "explanation": "החוק מגדיר מידות קשיחות לחסקה כדי להבטיח את כושר הציפה ויכולת ההעמסה שלה: אורך 4.5 מטר, רוחב 1.35 מטר, ועובי (גובה במרכז) של 20 סנטימטרים.[1, 1]"
+            },
+            {
+                "id": 106,
+                "question": "כמה חסקות חובה על רשות להחזיק בכל תחנת הצלה בים התיכון ובים סוף?",
+                "options": [
+                    "שלוש חסקות.",
+                    "שתי חסקות.",
+                    "חסקה אחת לפחות.",
+                    "אין חובה להחזיק חסקה אם יש אופנוע ים."
+                ],
+                "correctIndex": 2,
+                "explanation": "לפי טבלת ציוד ההצלה בתחנת הצלה בתוספת השישית, בים התיכון ובים סוף נדרשת כמות תקנית של חסקה אחת לכל תחנה.[1]"
+            },
+            {
+                "id": 107,
+                "question": "כמה חסקות חובה להחזיק בתחנת הצלה בים הכנרת ובים המלח על פי התוספת השישית?",
+                "options": [
+                    "חסקה אחת.",
+                    "שתי חסקות.",
+                    "שלוש חסקות.",
+                    "אין צורך כלל בחסקה בימות אלו."
+                ],
+                "correctIndex": 1,
+                "explanation": "בניגוד לים התיכון, בים כנרת ובים המלח התקן מחייב הימצאות של 2 חסקות בכל תחנת הצלה מוכרזת.[1]"
+            },
+            {
+                "id": 108,
+                "question": "מהו השטח הכולל המינימלי של 'סככות צל' שרשות מקומית מחויבת להציב במקום רחצה מוכרז?",
+                "options": [
+                    "50 מ\"ר לפחות.",
+                    "100 מ\"ר לפחות.",
+                    "200 מ\"ר לפחות (או 10% משטח החוף אם הוא קטן מכך).",
+                    "500 מ\"ר לפחות בכל חוף."
+                ],
+                "correctIndex": 2,
+                "explanation": "צו ההסדרה דורש הצבת סככות צל בשטח כולל של 200 מ\"ר לפחות, אלא אם כלל החוף קטן מכך, ואז יידרשו ל-10% משטח החוף.[1]"
+            },
+            {
+                "id": 109,
+                "question": "מהי תדירות דיגום ובדיקת מי הים הנדרשת מראש הרשות המקומית במהלך עונת הרחצה?",
+                "options": [
+                    "פעם ביום.",
+                    "פעם בשבוע.",
+                    "פעם בחודש.",
+                    "פעמיים בעונה בלבד."
+                ],
+                "correctIndex": 1,
+                "explanation": "על מנת לוודא שמי הים אינם מזוהמים במהלך העונה הפעילה, החוק מחייב דיגום תברואתי בתדירות של פעם בשבוע.[1]"
+            },
+            {
+                "id": 110,
+                "question": "מהי תדירות דיגום המים הנדרשת מחוץ לעונת הרחצה במקום רחצה מוכרז?",
+                "options": [
+                    "אין צורך בדיגום מחוץ לעונה.",
+                    "פעם בשבוע.",
+                    "פעם בחודש.",
+                    "פעם בחצי שנה."
+                ],
+                "correctIndex": 2,
+                "explanation": "כדי לעקוב אחר איכות המים גם בשגרה הרדומה, החוק מחייב דיגום בתדירות של פעם בחודש שלא בעונת הרחצה.[1]"
+            },
+            {
+                "id": 111,
+                "question": "על פי הנחיות משרד הפנים, באילו תאריכים מוגדרת עונת הרחצה הרשמית לשנת 2025?",
+                "options": [
+                    "מ-1 במאי 2025 עד 30 בספטמבר 2025.",
+                    "מ-5 באפריל 2025 (ז' בניסן) עד 21 באוקטובר 2025 (כ\"ט בתשרי).",
+                    "מ-15 באפריל 2025 עד 15 באוקטובר 2025.",
+                    "עונת הרחצה פתוחה 365 ימים בשנה ללא הגבלה."
+                ],
+                "correctIndex": 1,
+                "explanation": "ההנחיות הרשמיות לפתיחת עונת הרחצה 2025 קובעות כי העונה תיפתח ב-05/04/2025 ותסתיים ב-21/10/2025.[2]"
+            },
+            {
+                "id": 112,
+                "question": "מתי מתוכננת להיפתח ולהסתיים עונת הרחצה הרשמית לשנת 2026?",
+                "options": [
+                    "מ-25 במרץ 2026 עד 10 באוקטובר 2026.",
+                    "מ-1 באפריל 2026 עד 1 בנובמבר 2026.",
+                    "מ-10 באפריל 2026 עד 20 באוקטובר 2026.",
+                    "התאריכים לשנת 2026 טרם נקבעו בחוק."
+                ],
+                "correctIndex": 0,
+                "explanation": "משרד הפנים פרסם כי עונת הרחצה לשנת 2026 (תשפ\"ו) תיפתח ב-25.3.2026 ותסתיים ב-10.10.2026.[3]"
+            },
+            {
+                "id": 113,
+                "question": "על פי התוספת הראשונה, כמה יחידות של 'אגד מדבק' (פלסטרים) חובה להחזיק בציוד החבישה בתחנת העזרה הראשונה?",
+                "options": [
+                    "10 יחידות.",
+                    "30 יחידות.",
+                    "50 יחידות.",
+                    "100 יחידות."
+                ],
+                "correctIndex": 3,
+                "explanation": "בפירוט הרזולוציות של ציוד החבישה במרפאה (תוספת ראשונה, חלק ח'), המחוקק דורש כמות של 100 אגדים מדבקים לטיפול שוטף.[1]"
+            },
+            {
+                "id": 114,
+                "question": "האם קיימת חובה להחזיק מכשיר החייאה מסוג דפיברילטור חצי-אוטומטי בתחנת העזרה הראשונה בחוף?",
+                "options": [
+                    "לא, חובה זו קיימת רק באמבולנסים של מד\"א.",
+                    "כן, רק בחופים מעל 500 מבקרים ביום.",
+                    "כן, חובה להחזיק מכשיר דפיברילטור כחלק מערכת ההחייאה/תרמיל חובש.",
+                    "רק אם מגיש העזרה הראשונה הוא גם רופא מוסמך."
+                ],
+                "correctIndex": 2,
+                "explanation": "פירוט ערכת התרמיל להגשת עזרה ראשונה והציוד למרפאה בתוספת הראשונה כוללים מפורשות חובה להימצאות מכשיר דפיברילטור 1.[1]"
+            },
+            {
+                "id": 115,
+                "question": "איזה נפח מינימלי נדרש למכל חמצן אלומיניום בערכת ההחייאה התקנית של התחנה?",
+                "options": [
+                    "1.0 ליטר.",
+                    "2.4 ליטרים.",
+                    "5.0 ליטרים.",
+                    "10.0 ליטרים."
+                ],
+                "correctIndex": 1,
+                "explanation": "צו הסדרת מקומות רחצה דורש כי ערכת החמצן הניידת וערכת ההחייאה יכילו מכל חמצן אלומיניום בנפח מדויק של 2.4 ליטרים.[1]"
+            },
+            {
+                "id": 116,
+                "question": "כמה צווארוני קיבוע מתכווננים חובה להחזיק בערכת הטראומה של תחנת ההצלה?",
+                "options": [
+                    "1",
+                    "2",
+                    "3",
+                    "5"
+                ],
+                "correctIndex": 2,
+                "explanation": "התוספת השישית, המפרטת את ערכת הטראומה שצריכה להיות זמינה, דורש מלאי של 3 צווארונים מתכווננים בחמישה גדלים שונים.[1]"
+            },
+            {
+                "id": 117,
+                "question": "כיצד על המציל לפעול באופן מקצועי כאשר מגיעים אליו הורים מודאגים שאיבדו את ילדם בחוף?",
+                "options": [
+                    "לעזוב מיד את עמדת התצפית ולצאת לחפש אותו ברגל לאורך החוף.",
+                    "להורות להם לחפש לבד כיוון שהמציל אחראי רק על המים.",
+                    "להרגיע את ההורים, לדווח לפיקוח בחוף להתחלת חיפושים, לקחת פרטים מזהים, ולכרוז לציבור בבקשת עזרה לאיתור הילד.",
+                    "להזמין מיד משטרה ומסוק סיור מבלי לבצע פעולות עצמאיות."
+                ],
+                "correctIndex": 2,
+                "explanation": "במקרה של ילד אבוד, הפרוטוקול מחייב שילוב של הרגעה, הפעלת גורמי הפיקוח הקרקעיים ושימוש במערכת הכריזה כדי לגייס את הציבור לחיפושים, מבלי לנטוש את תצפית הים.[1]"
+            },
+            {
+                "id": 118,
+                "question": "בסיום משמרת וסגירת התחנה, איזה ציוד יאוחסן וינעל אחרון, על מנת לשמור על כוננות עד לרגע האחרון?",
+                "options": [
+                    "הכיסאות האורתופדיים.",
+                    "מכשירי הקשר והטלפונים הניידים.",
+                    "ציוד ההצלה (גלגלים, ערכות חילוץ), למקרה של אירוע חריג פתאומי ברגע סגירת החוף.",
+                    "דגלי הסימון ומערכת הכריזה."
+                ],
+                "correctIndex": 2,
+                "explanation": "ציוד ההצלה מוכנס אחרון לתחנה למקרה של צורך נוסף ודחוף בו עם סיום הרחצה.[1]"
+            },
+            {
+                "id": 119,
+                "question": "מהי הפעולה הראשונה והמיידית שעל מציל לבצע בעת פתיחת התחנה והרמת התריס בבוקר (לפני הוצאת ציוד)?",
+                "options": [
+                    "פתיחת יומן אירועים וכתיבת תאריך.",
+                    "הכנת ארוחת בוקר לצוות.",
+                    "מבט מיידי אל הים לסריקה וזיהוי האם ישנם מתרחצים במצוקה שנכנסו מוקדם, והערכת המטאורולוגיה.",
+                    "תליית דגל לבן באופן אוטומטי."
+                ],
+                "correctIndex": 2,
+                "explanation": "עם פתיחת התריס, הפעולה הקריטית ביותר היא סריקת מצב הים, שלילת אירועי טביעה שמתרחשים באותו הרגע ואיתור סכנות (בורות).[1]"
+            },
+            {
+                "id": 120,
+                "question": "מהן הדרישות החוקיות לאדם כדי שיוכל לשמש 'מגיש עזרה ראשונה' במקום רחצה מוכרז?",
+                "options": [
+                    "כל אדם מעל גיל 18 שעבר קורס של 4 שעות במד\"א.",
+                    "עליו להיות אח מוסמך, או חובש מוסמך מחיל הרפואה, או בעל תעודת הכשרה מתאימה לפי התוספת השלישית לצו ואישור רענון תקף.",
+                    "עליו להיות רופא מחוזי בלבד.",
+                    "כל מציל הוא אוטומטית גם מגיש העזרה הראשונה ואין צורך באדם נוסף."
+                ],
+                "correctIndex": 1,
+                "explanation": "צו הסדרת מקומות רחצה דורש ממגיש עזרה ראשונה בחוף להיות איש מקצוע בעל אסמכתא מוגדרת (אח מוסמך, חובש צה\"ל או בוגר קורס רשמי לפי התוספת השלישית) שעבר רענון שנתי.[1]"
+            },
+            {
+                "id": 121,
+                "question": "מי מוסמך לקבוע את מיקומה המדויק של תחנת ההצלה (הסוכה) בתוך גבולות החוף המוכרז?",
+                "options": [
+                    "הקבלן שבנה את החוף.",
+                    "מנהל החופים, לאחר התייעצות עם מציל בדרגה שאינה נמוכה ממציל אחראי.",
+                    "שר הפנים באופן אישי.",
+                    "ציבור הגולשים שמגיע לחוף."
+                ],
+                "correctIndex": 1,
+                "explanation": "המיקום הפיזי של התחנה נקבע על ידי מנהל החופים בשיתוף גורם מקצועי מבצעי בכיר (מציל אחראי) להבטחת כיסוי ראייה מקסימלי.[1]"
+            },
+            {
+                "id": 122,
+                "question": "מהו אורך קטע החוף הסטנדרטי והמקסימלי שעליו מפקחת תחנת הצלה אחת (ללא בקשת הארכה מיוחדת)?",
+                "options": [
+                    "50 מטרים.",
+                    "100 מטרים.",
+                    "150 מטרים (לרוב מחולק ל-75 מטרים מכל צד של התחנה).",
+                    "500 מטרים."
+                ],
+                "correctIndex": 2,
+                "explanation": "החוק מקצה לתחנת הצלה אחריות על רצועה של עד 150 מטרים. הארכה עד 225 מטרים אפשרית רק באישור חריג של מפקח רחצה ארצי.[1, 1]"
+            },
+            {
+                "id": 123,
+                "question": "האם רשות מקומית רשאית להפעיל שירותי הצלה בחוף גם מחוץ לעונת הרחצה הרשמית ('תחנת חורף')?",
+                "options": [
+                    "לא, חל איסור חמור על הפעלת שירותי הצלה בחורף.",
+                    "כן, היא רשאית להפעיל תחנה אחת או יותר גם שלא בעונת הרחצה, ויחולו עליהן כל הוראות הצו כאילו הייתה זו עונת רחצה (בכפוף להודעה למפקח המחוזי).",
+                    "כן, אך המצילים בחורף אינם מחויבים ללבוש מדים.",
+                    "רק בימים שבהם טמפרטורת המים עולה על 25 מעלות."
+                ],
+                "correctIndex": 1,
+                "explanation": "תקנה 15(ב) לצו 2016 מתירה מפורשות לרשויות מקומיות להפעיל תחנות הצלה מעבר לחודשי הקיץ, תוך החלה מלאה של כלל חובות הפיקוח והבטיחות.[1]"
+            },
+            {
+                "id": 124,
+                "question": "היכן בדיוק קובע החוק כי יש להציב את השלט הגדול 'מקום אסור לרחצה' (באזור לא מוכרז)?",
+                "options": [
+                    "רק בתוך המים בעומק של חצי מטר.",
+                    "בפתח המוצא של כל שביל גישה לחוף ובניצב אליו (ואם אין שביל, באזור החול היבש במרחק סביר מקו הגאות המרבי).",
+                    "על גג העירייה המקומית בלבד.",
+                    "אך ורק על שוברי הגלים בסביבה."
+                ],
+                "correctIndex": 1,
+                "explanation": "התוספת הרביעית בחוק קובעת מיקום אסטרטגי המבטיח שכל המגיע לחול הים הפתוח יתקל באזהרה טרם הגעתו לקו המים.[1, 1]"
+            },
+            {
+                "id": 125,
+                "question": "מה נדרש לכתוב בשלט המוצב בקטע חוף המיועד לספורט ימי (כגון אזור המוקצה לגלישה) לגבי הרחצה הרגילה?",
+                "options": [
+                    "הרחצה מותרת בשעות הבוקר בלבד.",
+                    "זהירות! מקום אסור לרחצה, אין שירותי הצלה (תוך אזהרה להוריד מתרחצים ולהשגיח על ילדים).",
+                    "המתרחצים חייבים לפנות דרך לגולשים במים.",
+                    "מותר לשחות אך ורק אם מלווים בסירת מנוע."
+                ],
+                "correctIndex": 1,
+                "explanation": "אזור ספורט ימי מחויב בהפרדת שימושים כדי למנוע דריסת שחיינים. השלט הרשמי מודיע בבירור כי המקום אסור לרחצה ואין בו שירותי הצלה.[1, 1]"
+            },
+            {
+                "id": 126,
+                "question": "מהן שלוש הדרגות הרשמיות של מצילים כפי שהן מוגדרות בחוק ובצו?",
+                "options": [
+                    "מציל מתחיל, מציל בכיר, רב מציל.",
+                    "מציל עוזר, מציל משנה, מציל אחראי.",
+                    "מציל חובב, מציל תחרותי, מציל מקצועי.",
+                    "מציל סוג א', מציל סוג ב', מציל מומחה."
+                ],
+                "correctIndex": 1,
+                "explanation": "סעיף ההגדרות בתחילת צו 2016 מציין את הדרגות הרשמיות שמוענקות על ידי שר הכלכלה כ: מציל אחראי, מציל משנה ומציל עוזר.[1, 1]"
+            },
+            {
+                "id": 127,
+                "question": "עד איזה גיל מוגדר בחוק 'קטין' כמי שמחייב השגחה צמודה (קשר עין או קרבה פיזית המאפשרת הושטת עזרה) של מבוגר בחוף?",
+                "options": [
+                    "ילד שטרם מלאו לו 6 שנים.",
+                    "ילד שטרם מלאו לו 8 שנים.",
+                    "ילד שטרם מלאו לו 13 שנה.",
+                    "כל מי שטרם מלאו לו 18 שנה."
+                ],
+                "correctIndex": 2,
+                "explanation": "החוק (סעיף 14ד לצו מ-2016) מטיל חובת השגחה אקטיבית וקשר עין על כל מבוגר האחראי לקטין שטרם מלאו לו 13 שנה.[1, 1]"
+            },
+            {
+                "id": 128,
+                "question": "באילו גדלים של 'מסכות הנשמה למבוגר' (המתחברות למפוח) חובה להצטייד בערכת ההחייאה של התחנה?",
+                "options": [
+                    "גודל 1 בלבד.",
+                    "גדלים 2 ו-5.",
+                    "גדלים 3 ו-4.",
+                    "גודל אוניברסלי אחד לכולם."
+                ],
+                "correctIndex": 1,
+                "explanation": "על פי פירוט התכולה של ערכת ההחייאה בחלק א' (לתוספת השישית), מפוח ההנשמה למבוגר חייב לכלול מסכות המותאמות לגדלים 2 ו-5.[1]"
+            },
+            {
+                "id": 129,
+                "question": "על איזה צד (או תנוחה) ימצא לרוב טובע מחוסר הכרה ששקע בתוך המים לקרקעית (טובע דומם)?",
+                "options": [
+                    "תמיד יעמוד זקוף על הקרקעית.",
+                    "תמיד ישכב על צידו הימני (תנוחת התאוששות טבעית).",
+                    "על פי רוב ישכב שכיבת פרקדן (על הגב) או אפיים (על הבטן) כשהגפיים שמוטות כלפי מטה (אך הזרמים עלולים להשפיע על תנוחה זו).",
+                    "יצוף תמיד כשראשו מחוץ למים."
+                ],
+                "correctIndex": 2,
+                "explanation": "טובע מחוסר הכרה לחלוטין (טובע שקט) מאבד טונוס שרירים ולרוב ישכב על גבו או בטנו, גפיו מטה, ויהיה נתון להשפעת הזרמים הסביבתיים.[1]"
+            },
+            {
+                "id": 130,
+                "question": "כיצד על המציל לכבות שריפה שפורצת באופן פתאומי בתוך מגדל סוכת ההצלה?",
+                "options": [
+                    "לשפוך עליה מי ים באמצעות דליים.",
+                    "לכסות אותה בחול מהחוף.",
+                    "להשתמש במטף לכיבוי אש התקני הנמצא בתוך התחנה.",
+                    "לקפוץ מהעמוד ולהמתין למכבי אש."
+                ],
+                "correctIndex": 2,
+                "explanation": "הנוהל קובע שכיבוי אש בסביבת המגדל (שבו יש ציוד חשמלי כמצברים ומכשירי קשר) ייעשה בעזרת מטף כיבוי אש ייעודי הנמצא בהישג יד.[1]"
+            },
+            {
+                "id": 131,
+                "question": "אילו משקפי שמש נחשבות לטובות והמתאימות ביותר להצטיידות ולעבודת המציל בסוכה?",
+                "options": [
+                    "משקפי ראייה שקופות בלבד.",
+                    "משקפיים כהות, אטומות למים וללחות, והמותאמות למניעת סנוור מול השמש בשעות השקיעה.",
+                    "משקפי מגן של מסגריה למניעת פגיעת אבנים.",
+                    "משקפות צלילה (גוגלס) אטומות לאף."
+                ],
+                "correctIndex": 1,
+                "explanation": "ציוד ההצלה המחייב מציין מפורשות שתי משקפות עבודה כהות שמונעות סנוור מהמים והשמש, במיוחד לקראת סוף היום כשזווית השמש מקשה על הראות.[1, 1]"
+            },
+            {
+                "id": 132,
+                "question": "מהי הדרישה החוקיות לעוצמת מערכת הכריזה המותקנת בתחנת ההצלה?",
+                "options": [
+                    "שתשמע ברדיוס של 10 מטרים מהסוכה בלבד.",
+                    "עוצמתה חייבת להספיק כדי להישמע בבירור בכל שטח מקום הרחצה המוכרז שעליו התחנה מפקחת, ויש לדאוג לגיבוי עצמאי (מצבר).",
+                    "שתהיה מסוגלת להעיר את תושבי העיר הסמוכה.",
+                    "אין דרישה לעוצמה, ניתן להשתמש במגפון ידני במקומה."
+                ],
+                "correctIndex": 1,
+                "explanation": "החוק דורש מערכת כריזה המכסה אקוסטית את כל גבולות הגזרה של התחנה כדי לאפשר הכוונת קהל מרחוק בזמן אמת, תוך חובת מערכת כוח חלופית.[1, 1]"
+            },
+            {
+                "id": 133,
+                "question": "מהו אורך קטע החוף הרצוף המקסימלי שרשאית לשרת תחנת עזרה ראשונה אחת, במידה וראש הרשות אישר לה לשרת יותר מתחנת הצלה אחת?",
+                "options": [
+                    "150 מטרים.",
+                    "300 מטרים.",
+                    "450 מטרים.",
+                    "1 קילומקר."
+                ],
+                "correctIndex": 2,
+                "explanation": "ראש הרשות רשאי להתיר ריכוז שירותי רפואה לתחנת מרפאה אחת שתשרת מספר סוכות, בתנאי שקטע החוף הכולל שהיא מכסה לא יעלה על 450 מטרים כדי להבטיח הגעת חובש בזמן תגובה סביר.[1]"
+            },
+            {
+                "id": 134,
+                "question": "לפי התוספת השישית, עם מי מערכת הקשר של תחנת ההצלה חייבת לאפשר תקשורת מיידית?",
+                "options": [
+                    "רק עם משפחות המצילים.",
+                    "רק עם צוות המצילים בסירה.",
+                    "עם תחנות הצלה אחרות בחוף, מנהל החוף, מגישי עזרה ראשונה, פקחים וכוחות חירום והצלה לאומיים (שירותי רפואה, משטרה, כיבוי אש).",
+                    "עם מערכת הכריזה של המסעדה בחוף."
+                ],
+                "correctIndex": 2,
+                "explanation": "מערכת הקשר התקנית נועדה ליצור מעגל אבטחה שלם וסנכרון בין כל הגורמים המבצעיים בחוף, ומחוצה לו בעת צורך בפינוי או התערבות משטרתית.[1]"
+            },
+            {
+                "id": 135,
+                "question": "היכן וכיצד בדיוק יוצב השלט הקובע 'גבול מקום רחצה מוכרז'?",
+                "options": [
+                    "רק בכניסה לחוף ליד החניה.",
+                    "יוצב בסוף קטעי החוף המוכרז, בניצב לקו המים, מקביל לקו האמצע של סוכת המציל, ובסמוך לקו עורף החוף.",
+                    "יונף על עמוד גבוה בתוך המים בעומק שני מטרים.",
+                    "יוצב רק מחוץ לשירותים הציבוריים."
+                ],
+                "correctIndex": 1,
+                "explanation": "כדי לתחם ויזואלית למתרחצים מהצדדים היכן מסתיימת ההשגחה, השלטים מוצבים בארבע פינות המרחב הרשמי של התחנה בקו ישר כלפי עורף החוף והמים.[1]"
+            },
+            {
+                "id": 136,
+                "question": "מדוע חובה להציב את סירת החסקה על חצובות ('חמורים') בקו המים ולא ישירות על החול?",
+                "options": [
+                    "כדי שהחול לא יצבע את הסירה.",
+                    "על מנת להבליט את מיקום הסירה, לשמור על מוכנות לזינוק לים, ולמנוע ממתרחצים לשבת עליה או להתמקם בסביבתה הצמודה.",
+                    "כדי שהרוח תוכל לייבש את הסירה מלמטה.",
+                    "כדי לאפשר לילדים להסתתר תחתיה מהשמש."
+                ],
+                "correctIndex": 1,
+                "explanation": "הגבהת החסקה הופכת אותה לזמינה יותר לדחיפה למים על ידי הצוות בחירום, ומהווה מחסום פסיכולוגי וויזואלי המונע מקהל לראות בה ספסל מנוחה.[1]"
+            },
+            {
+                "id": 137,
+                "question": "כאשר מציל מבחין בבת אחת בשלושה טובעים בתוך זרם פריצה, מהי פעולת השליטה הראשונה והמיידית שיבצע טרם הזינוק לחילוץ הפיזי?",
+                "options": [
+                    "קפיצה למים עם גלגל הצלה אחד בניסיון להגיע לכולם יחד.",
+                    "שימוש במערכת הכריזה (רמקול) בכדי להכווין אותם להתנהגות נכונה (לצוף, לא לשחות נגד הזרם) ולנווטם למקום מבטחים.",
+                    "יציאה מהסוכה לחיפוש עדים.",
+                    "סגירת הסוכה כדי שמקרים נוספים לא יקרו באותו רגע."
+                ],
+                "correctIndex": 1,
+                "explanation": "ניהול אירוע רב נפגעים בים דורש שליטה בקהל. הכוונה קולית מיידית יכולה למנוע פאניקה מצד הטובעים (או לשפר את כושר הציפה שלהם) עד הגעת המצילים פיזית עם הסירה.[1, 1]"
+            },
+            {
+                "id": 138,
+                "question": "לאיזה גובה נדרש להתנשא התורן שעליו מונפים דגלי הסימון על פי התוספת החמישית לצו?",
+                "options": [
+                    "4 מטרים מהקרקע.",
+                    "8 מטרים לפחות מעל פני הקרקע.",
+                    "10 מטרים מעל קו המים.",
+                    "אין הגבלת גובה כל עוד הדגל גדול."
+                ],
+                "correctIndex": 1,
+                "explanation": "התורן מחויב להיות בגובה של 8 מטרים כדי להבטיח את נראות הדגל למרחקים ארוכים, גם מעל צפיפות שמשיות ואוהלים בחוף.[1]"
+            },
+            {
+                "id": 139,
+                "question": "מהו האורך המינימלי הנדרש למשוט של חסקת הצלה בים התיכון, כפי שמוגדר בתקנות?",
+                "options": [
+                    "2.00 מטרים.",
+                    "3.45 מטרים.",
+                    "4.50 מטרים.",
+                    "5.00 מטרים."
+                ],
+                "correctIndex": 1,
+                "explanation": "המשוט מהווה את המנוע של החסקה. כדי לייצר מומנטום מספק לעבודה מול גלים גבוהים בישיבה/עמידה בחסקה, החוק דורש משוט באורך 3.45 מטרים לפחות.[1]"
+            },
+            {
+                "id": 140,
+                "question": "כיצד על המציל להיות מזוהה על פי החוק בשעות עבודתו על החוף?",
+                "options": [
+                    "עליו לחבוש כובע מצחייה לבן.",
+                    "עליו ללבוש בגד ים כחול בלבד.",
+                    "עליו ללבוש פריט לבוש אחד לפחות שעליו תירשם המילה 'מציל' באופן בולט וגלוי לעין.",
+                    "מספיק שיחזיק משרוקית ביד."
+                ],
+                "correctIndex": 2,
+                "explanation": "כדי לייצר סמכות וזיהוי מיידי בחירום, צו ההסדרה מחייב את המציל לשאת את המילה 'מציל' על גבי מדיו (חולצה, בגד ים וכדומה) בבירור.[1, 1]"
+            },
+            {
+                "id": 141,
+                "question": "מי הגורם המוסמך על פי חוק לקבוע את 'שעות הרחצה' היומיות במקום הרחצה המוכרז (מעבר למינימום הנדרש)?",
+                "options": [
+                    "מנהל החוף מול המציל האחראי.",
+                    "מפקד המשטרה המקומי.",
+                    "הרשות המקומית (באמצעות חוק עזר, פרסום בשילוט ובאינטרנט).",
+                    "שר הבריאות."
+                ],
+                "correctIndex": 2,
+                "explanation": "הרשות המקומית היא הריבון המוניציפלי הקובע את השעות בהן התחנה תפעל (ובלבד שלא יפחתו מ-8 שעות ביום) ומחויבת לפרסם זאת בשלטים.[1]"
+            },
+            {
+                "id": 142,
+                "question": "האם ראש רשות מקומית רשאית להוסיף שפה רביעית לשלטי החוף, מלבד עברית, ערבית ואנגלית החקוקות?",
+                "options": [
+                    "לא, הוספת שפות אסורה משום שהיא מעמיסה על הראות.",
+                    "כן, בהתחשב באוכלוסייה המבקרת בחוף, בהתייעצות עם מנהל החופים.",
+                    "כן, אך רק את השפה הצרפתית.",
+                    "רק במידה ושר הפנים חותם על אישור ספציפי."
+                ],
+                "correctIndex": 1,
+                "explanation": "החוק מאפשר גמישות דמוגרפית (לדוגמה לחופים המושכים אוכלוסייה רוסית או צרפתית רבה) ומתיר הוספת שפה רביעית להנחיות.[1]"
+            },
+            {
+                "id": 143,
+                "question": "כיצד על מציל לגשת מחדש לטובע בלב ים במידה וחלף על פניו בטעות עם החסקה עקב הרוח?",
+                "options": [
+                    "לנטוש את החסקה ולשחות אליו במהירות.",
+                    "לבצע סיבוב פרסה מלא (360 מעלות) של הסירה בעומק ולהגיע מולו שוב.",
+                    "לחתור לאחור ולדרדר את הסירה ברברס כדי לשוב לטובע מבלי להציב את דופן הסירה מול גל מסוכן.",
+                    "לזרוק לו חבל ארוך מרחוק."
+                ],
+                "correctIndex": 2,
+                "explanation": "ביצוע פרסה של חסקה בים גלי חושף אותה להתהפכות (Broaching). נסיגה בחתירה הפוכה ('רברס') שומרת על כיוון החרטום ומאפשרת איסוף בטוח.[1]"
+            },
+            {
+                "id": 144,
+                "question": "במידה ומוצב אופנוע ים בתחנת ההצלה (ככלי חילוץ מתקדם), היכן וכיצד עליו להיות מאוחסן על פי נהלי בטיחות?",
+                "options": [
+                    "ניתן להחנותו בחופשיות על החול ליד מתרחצים.",
+                    "במגרש החניה של הרשות המקומית בלבד.",
+                    "יותקן עבורו שטח אחסון ייעודי בתחום המגודר של התחנה, באופן שתימנע מהציבור גישה אליו.",
+                    "חובה לאחסן אותו עמוק בתוך המים כדי למנוע גניבה."
+                ],
+                "correctIndex": 2,
+                "explanation": "אופנוע ים מהווה כלי כבד ומסוכן שמושך סקרנים. התוספת החמישית מחייבת להקצות לו שטח סטרילי בתוך המעטפת המגודרת של סוכת ההצלה.[1]"
+            },
+            {
+                "id": 145,
+                "question": "כיצד על מציל או פקח לסמן אזור בחוף שבו נמצא חפץ חשוד (למשל נפל תחמושת או חבילה)?",
+                "options": [
+                    "לזרוק עליו חול כדי שלא יראה.",
+                    "להשתמש בסרט סימון אדום-לבן (באורך של לפחות 100 מטרים) ובארבעה עמודים קשיחים הנמצאים בתקן התחנה לגידור השטח.",
+                    "להעביר אותו מיד לתוך פח האשפה.",
+                    "לקשור סביבו את גלגלי ההצלה."
+                ],
+                "correctIndex": 1,
+                "explanation": "ציוד החובה המפורט בתוספת השישית דורש מערכת מחסומים פיזית ניידת (סרט סימון ועמודים) בדיוק עבור תרחישי חירום כגון בידוד חפץ חשוד מפני הקהל.[1]"
+            },
+            {
+                "id": 146,
+                "question": "מה תהיה הפעולה הנדרשת במקרה של ילד קטן שאבד ומגיע לבדו לסוכת ההצלה?",
+                "options": [
+                    "להושיב אותו בסוכה ולהתעלם מהמקרה עד שהוריו יגיעו.",
+                    "לשלוח אותו בחזרה למים כדי לחפש את הוריו.",
+                    "להרגיע את הילד, לדווח לפקחים בחוף שיתחילו חיפושים, לקחת מהילד פרטים (אם מתאפשר) ולבצע כריזה לציבור למציאת הוריו.",
+                    "להזעיק משטרה ולהעבירו מיד לתחנה המקומית ללא כריזה."
+                ],
+                "correctIndex": 2,
+                "explanation": "ניהול אירוע איתור נעשה באמצעות רשת התקשורת של התחנה: רמקולים, הרגעת הנפגע ופריסת פקחים רגלית, בדומה לנוהל מציאת הורים לילד.[1]"
+            },
+            {
+                "id": 147,
+                "question": "בטביעה בה הניצול אינו שואף כלל מים לריאות (תופעה הקורית בכשליש מהמקרים), מהי התופעה הפיזיולוגית הגורמת בפועל לחנק?",
+                "options": [
+                    "דום לב התחלתי בלבד.",
+                    "בליעת לשון החוסמת את הקנה לחלוטין.",
+                    "סגירה עוויתית (רפלקס Laryngospasm) של מיתרי הקול כאשר טיפות מים פוגעות בגרון, המונעת כניסת חמצן לחלוטין.",
+                    "היפותרמיה שמשתקת את המוח."
+                ],
+                "correctIndex": 2,
+                "explanation": "זוהי 'טביעה יבשה'. רפלקס הגנה של הגוף נועל את מיתרי הקול למניעת חדירת מים לריאות, אך כתוצאה מכך חוסם את דרכי האוויר והטובע נחנק מבלי שריאותיו התמלאו נוזל.[1]"
+            },
+            {
+                "id": 148,
+                "question": "באיזה פרק זמן חובה על אדם הממונה ל'מנהל חופים' מטעם הרשות המקומית לעבור את ההכשרה הייעודית לתפקידו (אוקיינוגרפיה, תברואה, ניהול)?",
+                "options": [
+                    "חייב לעבור טרם מינויו בלבד.",
+                    "במהלך 5 השנים הראשונות למינויו.",
+                    "או טרם מינויו, או לכל המאוחר במהלך השנה הראשונה לתקופת המינוי שלו.",
+                    "אין חובת הכשרה רשמית למנהלי חופים."
+                ],
+                "correctIndex": 2,
+                "explanation": "סעיף 2(ב) בחוק קובע גמישות מינוי: המנהל יכול להתחיל בתפקיד גם אם טרם סיים את ההכשרה, בתנאי שישלים אותה במהלך שנתו הראשונה בתפקיד.[1]"
+            },
+            {
+                "id": 149,
+                "question": "בשלט 'מקום אסור לרחצה', איזו אזהרה אופרטיבית לגבי רכבים ואכיפה מוצגת לציבור?",
+                "options": [
+                    "חניה חינם מותרת ללא הגבלה.",
+                    "'הרוחצים צפויים לקנסות גבוהים' וכן אזהרה כי 'הנהיגה ברכב אסורה'.",
+                    "רכבים פרטיים מורשים לנסוע עד קו המים לסיוע.",
+                    "רק אופנועים מורשים לנסוע בחול."
+                ],
+                "correctIndex": 1,
+                "explanation": "שלט האזהרה (תוספת רביעית, שלט מספר 2) מזהיר את הציבור בצורה משולבת מפני הענישה הכלכלית הכרוכה ברחצה ומפני עבירות חוק נסיעת רכבים בחוף.[1]"
+            },
+            {
+                "id": 150,
+                "question": "מה מידות דגלי הסימון (הלבן, האדום והשחור) שאותם מחויבת הרשות לספק לשימוש בתחנה לסימון מצב הים והגזרות?",
+                "options": [
+                    "30 ס\"מ על 30 ס\"מ.",
+                    "60 סנטימטרים על 60 סנטימטרים.",
+                    "1.0 מטר על 1.0 מטר.",
+                    "2.0 מטרים על 1.0 מטר."
+                ],
+                "correctIndex": 1,
+                "explanation": "התוספת השישית המפרטת את ציוד החובה בתחנה מציינת מפורשות את הדגלים (בצבעים שחור, לבן, אדום) במידה של 60X60 סנטימטרים.[1]"
+            },
+            {
+                "id": 151,
+                "question": "על פי משטר הרוחות האופייני לים התיכון בעונת הקיץ, איזו רוח מנשבת בדרך כלל בין השעות 05:00 ל-07:00 בבוקר?",
+                "options": [
+                    "רוח צפונית",
+                    "רוח מזרחית",
+                    "רוח מערבית",
+                    "שטיל (אין רוח)"
+                ],
+                "correctIndex": 1,
+                "explanation": "בשעות הבוקר המוקדמות (05:00-07:00) בעונת הקיץ, משטר הרוחות האופייני בים התיכון הוא של רוח מזרחית."
+            },
+            {
+                "id": 152,
+                "question": "איזו רוח מאפיינת את הים התיכון בעונת הקיץ בין השעות 07:00 ל-11:00 לפני הצהריים?",
+                "options": [
+                    "דרומית ודרומית-מערבית",
+                    "מזרחית בלבד",
+                    "צפונית וצפונית-מערבית",
+                    "מערבית חזקה"
+                ],
+                "correctIndex": 0,
+                "explanation": "בין השעות 07:00 ל-11:00 בבוקר בעונת הקיץ, הרוח חגה והופכת לרוח דרומית ודרומית-מערבית."
+            },
+            {
+                "id": 153,
+                "question": "בשעות הצהריים (11:00 עד 15:00) בקיץ בים התיכון, מהו כיוון הרוח הדומיננטי לפי תורת ההצלה?",
+                "options": [
+                    "רוח מזרחית יבשה",
+                    "רוח צפונית ערה",
+                    "רוח דרומית-מערבית עד מערבית",
+                    "שטיל מוחלט"
+                ],
+                "correctIndex": 2,
+                "explanation": "בשעות השיא של היום בקיץ (11:00-15:00), מתפתחת ונושבת בים התיכון רוח דרומית-מערבית עד מערבית."
+            },
+            {
+                "id": 154,
+                "question": "על פי משטר הרוחות היומי בים התיכון בעונת הקיץ, איזו מגמת רוח מתפתחת בין השעות 15:00 ל-17:00?",
+                "options": [
+                    "הרוח חגה ממערבית עד צפונית-מערבית",
+                    "הרוח הופכת למזרחית חזקה (שרקייה)",
+                    "הרוח פוסקת לחלוטין",
+                    "הרוח מתייצבת על דרומית בלבד"
+                ],
+                "correctIndex": 0,
+                "explanation": "החל משעה 15:00 ועד 17:00 בקיץ, משטר הרוחות בים התיכון נוטה לחוג ולנשב מכיוון מערב ועד צפון-מערב."
+            },
+            {
+                "id": 155,
+                "question": "לקראת שעות הערב (17:00 עד 20:00) בעונת הקיץ בים התיכון, לאיזה כיוון משתנה הרוח בדרך כלל?",
+                "options": [
+                    "לכיוון מזרח",
+                    "לכיוון צפונית-מערבית עד צפונית",
+                    "לכיוון דרום-מזרח",
+                    "לכיוון דרומית בלבד"
+                ],
+                "correctIndex": 1,
+                "explanation": "בשעות הערב (17:00-20:00) בים התיכון בקיץ, הרוח חגה בהדרגה ונושבת מכיוון צפון-מערב עד צפון."
+            },
+            {
+                "id": 156,
+                "question": "כיצד מוגדר מצב הים והרוח בים התיכון בעונת הקיץ במהלך שעות הלילה (בין 20:00 בערב ל-05:00 בבוקר)?",
+                "options": [
+                    "רוח מזרחית ערה (שרקייה) הדוחפת לעומק הים",
+                    "רוח דרומית חזקה הגורמת לגלים גבוהים ולסערות",
+                    "מצב של 'שטיל', כלומר הים נרגע ואין רוח כלל",
+                    "רוח צפונית קבועה ומתונה"
+                ],
+                "correctIndex": 2,
+                "explanation": "משטר הרוחות האופייני לים התיכון בקיץ מצביע על כך שבשעות הלילה (20:00-05:00) הים נרגע ונכנס למצב של 'שטיל', כלומר מצב ללא רוח."
+            }
+        ];
+
+        // משתנים גלובליים
+        let activeQuestions = [];
+        let currentQuestionIndex = 0;
+        let correctCount = 0;
+        let errorCount = 0;
+        let answeredQuestions = {}; // { index: selectedIndex }
+
+        // אתחול האפליקציה - התחלה מיידית של המבחן
+        function initApp() {
+            loadSettings();
+            startFullExam();
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.getElementById('dark-mode-toggle').checked;
+            document.body.classList.toggle('dark-mode', isDark);
+            localStorage.setItem('quiz_dark_mode', isDark);
+        }
+
+        function toggleNav() {
+            const showNav = document.getElementById('nav-toggle').checked;
+            const sidebar = document.querySelector('.sidebar');
+            const examContainer = document.querySelector('.exam-container');
+
+            if (showNav) {
+                sidebar.classList.remove('nav-hidden');
+                examContainer.classList.remove('nav-hidden');
+            } else {
+                sidebar.classList.add('nav-hidden');
+                examContainer.classList.add('nav-hidden');
+            }
+            localStorage.setItem('quiz_show_nav', showNav);
+        }
+
+        function loadSettings() {
+            const isDark = localStorage.getItem('quiz_dark_mode') === 'true';
+            const showNav = localStorage.getItem('quiz_show_nav') === 'true';
+            const isRandom = localStorage.getItem('quiz_random_order') === 'true';
+
+            const darkToggle = document.getElementById('dark-mode-toggle');
+            const navToggle = document.getElementById('nav-toggle');
+            const randomToggle = document.getElementById('random-toggle');
+
+            if (darkToggle) darkToggle.checked = isDark;
+            if (navToggle) navToggle.checked = showNav;
+            if (randomToggle) randomToggle.checked = isRandom;
+
+            document.body.classList.toggle('dark-mode', isDark);
+            toggleNav();
+        }
+
+        function toggleRandom() {
+            const isRandom = document.getElementById('random-toggle').checked;
+            localStorage.setItem('quiz_random_order', isRandom);
+            // randomization applies on next restart or if user resets progress
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startFullExam() {
+            // Load progress if exists
+            const saved = localStorage.getItem('quiz_progress_150');
+            const isRandomSetting = localStorage.getItem('quiz_random_order') === 'true';
+
+            if (saved) {
+                const data = JSON.parse(saved);
+                answeredQuestions = data.answeredQuestions || {};
+                correctCount = data.correctCount || 0;
+                errorCount = data.errorCount || 0;
+                currentQuestionIndex = data.currentQuestionIndex || 0;
+
+                // Use saved order if available, otherwise default to questionsData
+                if (data.activeQuestionIndices) {
+                    activeQuestions = data.activeQuestionIndices.map(i => questionsData[i]);
+                } else {
+                    activeQuestions = [...questionsData];
+                }
+            } else {
+                answeredQuestions = {};
+                correctCount = 0;
+                errorCount = 0;
+                currentQuestionIndex = 0;
+
+                if (isRandomSetting) {
+                    // Shuffle indices to preserve mapping to questionsData
+                    const indices = Array.from(Array(questionsData.length).keys());
+                    shuffleArray(indices);
+                    activeQuestions = indices.map(i => questionsData[i]);
+                    // Save initial empty progress with the order to keep it consistent
+                    saveProgress(indices);
+                } else {
+                    activeQuestions = [...questionsData];
+                }
+            }
+
+            updateLiveStats();
+
+            const examTitleDisplay = document.getElementById('exam-title-display');
+            if (examTitleDisplay) examTitleDisplay.innerText = "מבחן כללי - 150 שאלות";
+
+            document.getElementById('results-screen').style.display = 'none';
+            document.getElementById('exam-screen').style.display = 'block';
+
+            initSidebar();
+            renderQuestions();
+            showQuestion(currentQuestionIndex);
+        }
+
+
+        // רינדור השאלות למסך
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            let html = '';
+
+            activeQuestions.forEach((q, index) => {
+                const savedValue = answeredQuestions[index];
+                const isAnswered = savedValue !== undefined;
+                const isCorrect = isAnswered && savedValue === q.correctIndex;
+                const showExplanation = isAnswered && !isCorrect;
+
+                html += `
+                    <div class="card question-card ${index === currentQuestionIndex ? 'active' : ''} ${showExplanation ? 'explanation-visible' : ''}" id="question-card-${index}">
+                        <div class="question-title">${index + 1}. ${q.question}</div>
+                        <ul class="options-list" id="options-list-${index}">
+                `;
+
+                q.options.forEach((opt, optIndex) => {
+                    const isChecked = savedValue === optIndex ? 'checked' : '';
+                    let labelClass = '';
+                    if (isAnswered) {
+                        if (optIndex === q.correctIndex) labelClass = 'correct';
+                        else if (optIndex === savedValue) labelClass = 'wrong';
+                    }
+
+                    html += `
+                        <li class="option-item">
+                            <label class="option-label ${labelClass}" id="label-${index}-${optIndex}">
+                                <input type="radio" class="option-input" name="question${index}" 
+                                    value="${optIndex}" ${isChecked} ${isAnswered ? 'disabled' : ''}
+                                    onchange="handleAnswer(${index}, ${optIndex})">
+                                <span class="option-text">${opt}</span>
+                            </label>
+                        </li>
+                    `;
+                });
+
+                html += `
+                        </ul>
+                        <div class="explanation-box" id="explanation-${index}">
+                            <span class="explanation-title">הסבר מקצועי:</span>
+                            ${q.explanation}
+                        </div>
+                    </div>`;
+            });
+
+            container.innerHTML = html;
+
+            // עדכון סרגל הצד עבור תשובות שמורות
+            Object.keys(answeredQuestions).forEach(qIndex => {
+                const navItem = document.getElementById(`nav-item-${qIndex}`);
+                if (navItem) {
+                    navItem.classList.add('answered');
+                    const q = activeQuestions[qIndex];
+                    const selectedIndex = answeredQuestions[qIndex];
+                    if (selectedIndex === q.correctIndex) {
+                        navItem.classList.add('correct');
+                    } else {
+                        navItem.classList.add('error');
+                    }
+                }
+            });
+
+            if (Object.keys(answeredQuestions).length === 0 && activeQuestions.length > 0) {
+                showQuestion(0);
+            }
+        }
+
+        function handleAnswer(qIndex, selectedIndex) {
+            if (answeredQuestions[qIndex] !== undefined) return;
+
+            const q = activeQuestions[qIndex];
+            answeredQuestions[qIndex] = selectedIndex;
+            const isCorrect = selectedIndex === q.correctIndex;
+
+            if (isCorrect) correctCount++;
+            else errorCount++;
+
+            // Update UI immediately
+            const card = document.getElementById(`question-card-${qIndex}`);
+            const inputs = card.querySelectorAll('.option-input');
+            inputs.forEach(input => input.disabled = true);
+
+            const selectedLabel = document.getElementById(`label-${qIndex}-${selectedIndex}`);
+            const correctLabel = document.getElementById(`label-${qIndex}-${q.correctIndex}`);
+
+            if (isCorrect) {
+                selectedLabel.classList.add('correct');
+            } else {
+                selectedLabel.classList.add('wrong');
+                correctLabel.classList.add('correct');
+                card.classList.add('explanation-visible');
+            }
+
+            // Update sidebar
+            const navItem = document.getElementById(`nav-item-${qIndex}`);
+            if (navItem) {
+                navItem.classList.remove('active');
+                navItem.classList.add('answered');
+                navItem.classList.add(isCorrect ? 'correct' : 'error');
+            }
+
+            saveProgress();
+            updateLiveStats();
+        }
+
+        function saveProgress(customIndices = null) {
+            // If we have custom order, we need to save the indices of questionsData
+            let indices = customIndices;
+            if (!indices) {
+                // Determine current indices based on activeQuestions compared to questionsData
+                // This is a bit slow but ensures we save the mapping
+                indices = activeQuestions.map(q => questionsData.findIndex(orig => orig.id === q.id));
+            }
+
+            const data = {
+                answeredQuestions,
+                correctCount,
+                errorCount,
+                currentQuestionIndex,
+                activeQuestionIndices: indices
+            };
+            localStorage.setItem('quiz_progress_150', JSON.stringify(data));
+        }
+
+        function clearProgress() {
+            localStorage.removeItem('quiz_progress_150');
+            location.reload();
+        }
+
+        function updateLiveStats() {
+            document.getElementById('correct-count-live').innerText = correctCount;
+            document.getElementById('error-count-live').innerText = errorCount;
+
+            const answeredCount = Object.keys(answeredQuestions).length;
+            const percent = Math.round((answeredCount / activeQuestions.length) * 100);
+            document.getElementById('progress-percent-live').innerText = percent;
+        }
+
+        // אתחול סרגל הניווט הצדדי
+        function initSidebar() {
+            const sidebar = document.getElementById('sidebar-nav');
+            sidebar.innerHTML = '';
+            activeQuestions.forEach((_, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'nav-item';
+                btn.id = `nav-item-${index}`;
+                btn.innerText = index + 1;
+                btn.onclick = () => showQuestion(index);
+                sidebar.appendChild(btn);
+            });
+        }
+
+        function showQuestion(index) {
+            const cards = document.querySelectorAll('.question-card');
+            cards.forEach((card, i) => {
+                card.classList.toggle('active', i === index);
+            });
+
+            // עדכון סרגל הצד (מצב פעיל)
+            document.querySelectorAll('.nav-item').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+
+            currentQuestionIndex = index;
+
+            // עדכון המונה
+            document.getElementById('question-counter').innerText = `שאלה ${index + 1} מתוך ${activeQuestions.length}`;
+
+            // עדכון כפתורי ניווט
+            document.getElementById('prev-btn').disabled = (index === 0);
+            document.getElementById('next-btn').style.display = (index === activeQuestions.length - 1) ? 'none' : 'block';
+
+            // Always show submit container as requested
+            document.getElementById('submit-container').style.display = 'block';
+
+            // Auto-save index when navigating
+            saveProgress();
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < activeQuestions.length - 1) {
+                showQuestion(currentQuestionIndex + 1);
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                showQuestion(currentQuestionIndex - 1);
+            }
+        }
+
+
+        // פונקציה להגשת המבחן וחישוב התוצאות
+        function submitExam() {
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('confirm-modal').classList.remove('active');
+        }
+
+        function confirmSubmit() {
+            closeModal();
+            processExamSubmission();
+        }
+
+        function processExamSubmission() {
+            let score = 0;
+            let resultsHtml = '';
+            let unanwsered = false;
+
+            activeQuestions.forEach((q, index) => {
+                const selectedValue = answeredQuestions[index];
+                if (selectedValue === undefined) return; // Skip unanswered questions in summary
+
+                const isCorrect = (selectedValue === q.correctIndex);
+
+                if (isCorrect) score++;
+
+                // בניית כרטיסיית תוצאה (נכון/לא נכון) והסבר
+                resultsHtml += `
+                    <div class="card ${isCorrect ? 'success-card' : 'error-card'}">
+                        <div class="question-title">שאלה ${index + 1}: ${q.question}</div>
+                        ${isCorrect ? `
+                            <div class="correct-answer-text" style="color: var(--success-color);">
+                                <strong>תשובתך נכונה:</strong> ${q.options[selectedValue]}
+                            </div>
+                        ` : `
+                            <div class="wrong-answer-text">
+                                <strong>טעות סימנת:</strong> ${q.options[selectedValue]}
+                            </div>
+                            <div class="correct-answer-text">
+                                <strong>התשובה הנכונה:</strong> ${q.options[q.correctIndex]}
+                            </div>
+                        `}
+                        <div class="explanation-box">
+                            <span class="explanation-title">הסבר מקצועי:</span>
+                            ${q.explanation}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // חישוב אחוזים לפי שאלות שנענו בלבד
+            const answeredCount = Object.keys(answeredQuestions).length;
+            const percentage = answeredCount > 0 ? Math.round((score / answeredCount) * 100) : 0;
+            const passingGrade = 70;
+
+            // עדכון ממשק המשתמש - הסתרת המבחן והצגת תוצאות
+            document.getElementById('exam-screen').style.display = 'none';
+            const resultsScreen = document.getElementById('results-screen');
+            resultsScreen.style.display = 'block';
+
+            const scoreText = document.getElementById('score-text');
+            const scoreSubtext = document.getElementById('score-subtext');
+
+            scoreText.innerText = `הציון שלך: ${percentage}%`;
+
+            if (percentage >= passingGrade) {
+                scoreText.className = 'score-display score-pass';
+                scoreSubtext.innerText = `כל הכבוד! עברת את המבחן. ענית נכונה על ${score} מתוך ${answeredCount} שאלות שענית עליהן.`;
+            } else {
+                scoreText.className = 'score-display score-fail';
+                scoreSubtext.innerText = `לא נורא, תמיד אפשר לנסות שוב. ענית נכונה על ${score} מתוך ${answeredCount} שאלות שענית עליהן. (ציון עובר: ${passingGrade}%)`;
+            }
+
+            // הזרקת התוצאות המפורטות
+            const errorsContainer = document.getElementById('errors-container');
+            errorsContainer.innerHTML = `
+                <h2 style="color: var(--primary-color); border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; margin-top: 40px;">
+                    סיכום המבחן והסברים מקצועיים:
+                </h2>
+                ${resultsHtml}
+            `;
+
+            // גלילה חזרה לראש העמוד
+            window.scrollTo(0, 0);
+        }
+
+        // אתחול האתר
+        window.onload = initApp;
+
+    </script>
+</body>
+
+</html>
